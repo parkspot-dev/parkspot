@@ -84,7 +84,7 @@ describe('PendingPaymentsPortal.vue', () => {
                                 SoName: 'SO One',
                                 VoName: 'VO One',
                                 Account: {
-                                    UpiId: 'owner@upi',
+                                    UpiID: 'owner@upi',
                                     PaymentApp: 1,
                                 },
                             },
@@ -385,7 +385,7 @@ describe('PendingPaymentsPortal.vue', () => {
             SoName: 'Dev Shrivastav',
             Account: {
                 BankAccountNumber: '123',
-                IfscCode: 'hdfc123',
+                IFSCCode: 'hdfc123',
             },
         };
         wrapper.vm.editableAmount = 1000;
@@ -405,9 +405,9 @@ describe('PendingPaymentsPortal.vue', () => {
         wrapper = mountPage();
         wrapper.vm.selectedPayment = {
             Account: {
-                UpiId: 'owner@upi',
+                UpiID: 'owner@upi',
                 BankAccountNumber: '123',
-                IfscCode: 'hdfc1234',
+                IFSCCode: 'hdfc1234',
             },
         };
         expect(wrapper.vm.resolvedUpiId).toBe('owner@upi');
@@ -418,7 +418,7 @@ describe('PendingPaymentsPortal.vue', () => {
         wrapper.vm.selectedPayment = {
             Account: {
                 BankAccountNumber: '123 456',
-                IfscCode: 'hdfc1234',
+                IFSCCode: 'hdfc1234',
             },
         };
         expect(wrapper.vm.resolvedUpiId).toBe('123456@HDFC1234.ifsc.npci');
@@ -438,7 +438,7 @@ describe('PendingPaymentsPortal.vue', () => {
             PaymentId: 44,
             SoName: 'Dev Shrivastav',
             Account: {
-                UpiId: 'owner@upi',
+                UpiID: 'owner@upi',
             },
         };
         wrapper.vm.editableAmount = 1000;
@@ -593,7 +593,7 @@ describe('PendingPaymentsPortal.vue', () => {
         wrapper.vm.selectedPayment = {
             Account: {
                 BankAccountNumber: '123 456',
-                IfscCode: 'hdfc0001',
+                IFSCCode: 'hdfc0001',
             },
         };
 
@@ -605,7 +605,7 @@ describe('PendingPaymentsPortal.vue', () => {
         wrapper.vm.selectedPayment = {
             PaymentId: 1,
             SoName: 'Dev',
-            Account: { UpiId: 'owner@upi' },
+            Account: { UpiID: 'owner@upi' },
         };
 
         wrapper.vm.editableAmount = 1500;

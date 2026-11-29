@@ -23,8 +23,8 @@ describe('paymentUtils', () => {
                 getAccountInfo(
                     {
                         BankAccountNumber: ' 123456 ',
-                        IfscCode: ' hdfc0001 ',
-                        UpiId: 'owner@upi',
+                        IFSCCode: ' hdfc0001 ',
+                        UpiID: 'owner@upi',
                     },
                     'PhonePe',
                 ),
@@ -35,7 +35,7 @@ describe('paymentUtils', () => {
             expect(
                 getAccountInfo(
                     {
-                        UpiId: ' owner@upi ',
+                        UpiID: ' owner@upi ',
                     },
                     'PhonePe',
                 ),
@@ -69,10 +69,10 @@ describe('paymentUtils', () => {
             expect({
                 bank: getAccountInfo({
                     BankAccountNumber: '123',
-                    IfscCode: 'hdfc0001',
+                    IFSCCode: 'hdfc0001',
                 }),
                 mobile: getAccountInfo({ Mobile: '855788258' }, 'Gpay'),
-                upi: getAccountInfo({ UpiId: 'owner@upi' }, 'PhonePe'),
+                upi: getAccountInfo({ UpiID: 'owner@upi' }, 'PhonePe'),
             }).toMatchInlineSnapshot(`
               {
                 "bank": "123/HDFC0001",

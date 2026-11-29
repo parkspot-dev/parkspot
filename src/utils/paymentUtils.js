@@ -8,10 +8,10 @@ export const getPaymentAppLabel = (paymentApp) => {
 
 export const getAccountInfo = (account = {}, paymentAppLabel = '') => {
     const accountNumber = String(account.BankAccountNumber || '').trim();
-    const ifscCode = String(account.IfscCode || '')
+    const ifscCode = String(account.IFSCCode || '')
         .trim()
         .toUpperCase();
-    const upiId = String(account.UpiId || '').trim();
+    const upiId = String(account.UpiID || '').trim();
     const mobile = String(account.Mobile || '').trim();
 
     if (accountNumber && ifscCode) {

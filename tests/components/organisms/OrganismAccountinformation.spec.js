@@ -244,8 +244,8 @@ describe('OrganismAccountInformation.vue', () => {
         await remount({
             existingAccount: {
                 FullName: 'Dev Kumar',
-                account_number: '123456789',
-                ifsc_code: 'SBIN0001234',
+                BankAccountNumber: '123456789',
+                IFSCCode: 'SBIN0001234',
             },
         });
 
