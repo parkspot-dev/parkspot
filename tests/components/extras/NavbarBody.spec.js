@@ -212,16 +212,14 @@ describe('NavbarBody.vue', () => {
     });
 
     describe('Accessibility tests', () => {
-        it('renders logo images with exact alt text', () => {
+        it('renders accessible alt text for desktop and mobile logos', () => {
             wrapper = mountComponent();
 
             const imageAlts = wrapper
                 .findAll('[data-testid="atom-image"]')
                 .map((imageWrapper) => imageWrapper.attributes('alt'));
 
-            expect(imageAlts).toEqual(
-                expect.arrayContaining(['parkspot icon', 'parkspot text']),
-            );
+            expect(imageAlts).toEqual(['ParkSpot', 'ParkSpot']);
         });
     });
 
