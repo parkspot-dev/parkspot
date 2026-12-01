@@ -412,16 +412,31 @@ describe('TemplateBookingPortal.vue', () => {
         expect(wrapper.vm.selectedAgent).toBe(1);
     });
 
-    it('renders KYC status as anchor link with correct mobile query and opens in new tab', async () => {
+    it('renders KYC status as anchor link with the username query and opens in new tab', async () => {
         await wrapper.vm.$nextTick();
 
         const kycLink = wrapper.find('a.kyc-link');
 
         expect(kycLink.exists()).toBe(true);
         expect(kycLink.attributes('href')).toBe(
-            `https://www.parkspot.in/internal/users/kyc-status?mobile=${bookingDetailsMock.Booking.Mobile}`,
+            `https://www.parkspot.in/internal/users/kyc-status?user_name=${bookingDetailsMock.Booking.VOUserName}`,
         );
         expect(kycLink.attributes('target')).toBe('_blank');
+    });
+
+    it('encodes the username in the KYC status URL', async () => {
+        store.state.bookingPortal.bookingDetails = {
+            ...bookingDetailsMock,
+            Booking: {
+                ...bookingDetailsMock.Booking,
+                VOUserName: 'vo user+1',
+            },
+        };
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.find('a.kyc-link').attributes('href')).toBe(
+            'https://www.parkspot.in/internal/users/kyc-status?user_name=vo%20user%2B1',
+        );
     });
 
     it('renders mobile number as anchor link to parking request search portal', async () => {
@@ -436,18 +451,14 @@ describe('TemplateBookingPortal.vue', () => {
         expect(mobileLink.attributes('target')).toBe('_blank');
     });
 
-    it('hides KYC link when status is NotSet or mobile is missing', async () => {
-        await wrapper.setData({
-            currBookingDetails: {
-                ...wrapper.vm.currBookingDetails,
-                Booking: {
-                    ...wrapper.vm.currBookingDetails.Booking,
-                    VOKYCStatus: KYCStatus.NotSet,
-                    Mobile: '',
-                },
+    it('hides KYC link when status is NotSet or username is missing', async () => {
+        store.state.bookingPortal.bookingDetails = {
+            ...bookingDetailsMock,
+            Booking: {
+                ...bookingDetailsMock.Booking,
+                VOKYCStatus: KYCStatus.NotSet,
             },
-        });
-
+        };
         await wrapper.vm.$nextTick();
 
         // link hidden
@@ -459,6 +470,18 @@ describe('TemplateBookingPortal.vue', () => {
 
         // label present
         expect(statusSpan.text()).toBeTruthy();
+
+        store.state.bookingPortal.bookingDetails = {
+            ...bookingDetailsMock,
+            Booking: {
+                ...bookingDetailsMock.Booking,
+                VOKYCStatus: KYCStatus.Verified,
+                VOUserName: '',
+            },
+        };
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.find('a.kyc-link').exists()).toBe(false);
     });
 
     it('uses fallback # URL when mobile number is missing', async () => {

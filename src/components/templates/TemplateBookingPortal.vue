@@ -753,9 +753,9 @@ export default {
         },
 
         kycStatusUrl() {
-            const mobile = this.currBookingDetails?.Booking?.Mobile;
-            return mobile
-                ? `https://www.parkspot.in/internal/users/kyc-status?mobile=${mobile}`
+            const username = this.currBookingDetails?.Booking?.VOUserName;
+            return username
+                ? `https://www.parkspot.in/internal/users/kyc-status?user_name=${encodeURIComponent(username)}`
                 : '#';
         },
 
