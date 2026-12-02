@@ -219,7 +219,13 @@ describe('NavbarBody.vue', () => {
                 .findAll('[data-testid="atom-image"]')
                 .map((imageWrapper) => imageWrapper.attributes('alt'));
 
+<<<<<<< HEAD
             expect(imageAlts).toEqual(['ParkSpot', 'ParkSpot']);
+=======
+            expect(imageAlts).toEqual(
+                expect.arrayContaining(['ParkSpot', 'ParkSpot']),
+            );
+>>>>>>> nav-bar/logo
         });
     });
 
