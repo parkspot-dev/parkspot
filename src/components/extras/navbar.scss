@@ -20,20 +20,24 @@
 }
 
 .company-logo {
-    margin-right: 2.5rem;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    margin-right: 1.875rem;
 
     a {
         display: inline-flex;
+        align-items: center;
 
         .ps-logo {
-            width: 170px;
+            width: 140px;
 
             @media only screen and (max-width: 1024px) {
-                width: 150px;
+                width: 145px;
             }
 
             @media only screen and (max-width: 680px) {
-                width: 120px;
+                width: 145px;
             }
         }
     }
@@ -45,6 +49,8 @@
 
 .menu-wrapper {
     display: flex;
+    margin: 0;
+    padding: 0;
 }
 
 .menu-wrapper-left {
@@ -190,7 +196,7 @@
         margin-right: 4px;
 
         a .ps-logo {
-            width: 96px;
+            width: 115px;
         }
     }
 

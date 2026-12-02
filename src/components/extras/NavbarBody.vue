@@ -8,7 +8,7 @@
                     <router-link :to="{ name: 'Home' }">
                         <AtomImage
                             class="ps-logo"
-                            src="/assets/ps_logo_horizontal_light_bg.jpg"
+                            src="/assets/ps__logo_horizontal_light_bg.png"
                             alt="ParkSpot"
                         />
                     </router-link>
@@ -228,7 +228,7 @@
                                     <router-link :to="{ name: 'Home' }">
                                         <AtomImage
                                             class="ps-logo"
-                                            src="/assets/ps_logo_horizontal_light_bg.jpg"
+                                            src="/assets/ps__logo_horizontal_light_bg.png"
                                             alt="ParkSpot"
                                         />
                                     </router-link>
