@@ -2,7 +2,13 @@ import { mount } from '@vue/test-utils';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createStore } from 'vuex';
 import TemplateBookingPortal from '@/components/templates/TemplateBookingPortal.vue';
+import { MAYA_API_DOMAIN } from '@/services/api';
 import { PaymentStatus, KYCStatus, BookingStatus } from '@/constant/enums';
+
+const PARKSPOT_ORIGIN = MAYA_API_DOMAIN.replace(
+    'maya-uat.parkspot.in',
+    'uat.parkspot.in',
+).replace('maya-in.parkspot.in', 'www.parkspot.in');
 
 const bookingDetailsMock = {
     Booking: {
@@ -419,7 +425,7 @@ describe('TemplateBookingPortal.vue', () => {
 
         expect(kycLink.exists()).toBe(true);
         expect(kycLink.attributes('href')).toBe(
-            `https://www.parkspot.in/internal/users/kyc-status?user_name=${bookingDetailsMock.Booking.VOUserName}`,
+            `${PARKSPOT_ORIGIN}/internal/users/kyc-status?user_name=${bookingDetailsMock.Booking.VOUserName}`,
         );
         expect(kycLink.attributes('target')).toBe('_blank');
     });
@@ -435,7 +441,7 @@ describe('TemplateBookingPortal.vue', () => {
         await wrapper.vm.$nextTick();
 
         expect(wrapper.find('a.kyc-link').attributes('href')).toBe(
-            'https://www.parkspot.in/internal/users/kyc-status?user_name=vo%20user%2B1',
+            `${PARKSPOT_ORIGIN}/internal/users/kyc-status?user_name=${encodeURIComponent('vo user+1')}`,
         );
     });
 
@@ -446,7 +452,7 @@ describe('TemplateBookingPortal.vue', () => {
 
         expect(mobileLink.exists()).toBe(true);
         expect(mobileLink.attributes('href')).toBe(
-            `https://www.parkspot.in/internal/search-portal?tab=parking-request&mobile=${bookingDetailsMock.Booking.Mobile}`,
+            `${PARKSPOT_ORIGIN}/internal/search-portal?tab=parking-request&mobile=${encodeURIComponent(bookingDetailsMock.Booking.Mobile)}`,
         );
         expect(mobileLink.attributes('target')).toBe('_blank');
     });
