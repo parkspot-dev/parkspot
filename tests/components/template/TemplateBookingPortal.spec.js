@@ -2,13 +2,11 @@ import { mount } from '@vue/test-utils';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createStore } from 'vuex';
 import TemplateBookingPortal from '@/components/templates/TemplateBookingPortal.vue';
-import { MAYA_API_DOMAIN } from '@/services/api';
 import { PaymentStatus, KYCStatus, BookingStatus } from '@/constant/enums';
 
-const PARKSPOT_ORIGIN = MAYA_API_DOMAIN.replace(
-    'maya-uat.parkspot.in',
-    'uat.parkspot.in',
-).replace('maya-in.parkspot.in', 'www.parkspot.in');
+const routerMock = {
+    resolve: vi.fn(({ name }) => ({ href: `/mocked/${name}` })),
+};
 
 const bookingDetailsMock = {
     Booking: {
@@ -121,9 +119,7 @@ const factory = (isAdmin = true, isAgent = false) => {
                 RouterLink: true,
             },
             mocks: {
-                $router: {
-                    resolve: () => ({ href: '/spot/SITE123' }),
-                },
+                $router: routerMock,
                 $buefy: {
                     toast: { open: vi.fn() },
                     dialog: { alert: vi.fn() },
@@ -424,13 +420,15 @@ describe('TemplateBookingPortal.vue', () => {
         const kycLink = wrapper.find('a.kyc-link');
 
         expect(kycLink.exists()).toBe(true);
-        expect(kycLink.attributes('href')).toBe(
-            `${PARKSPOT_ORIGIN}/internal/users/kyc-status?user_name=${bookingDetailsMock.Booking.VOUserName}`,
-        );
+        expect(kycLink.attributes('href')).toBe('/mocked/kyc-status');
         expect(kycLink.attributes('target')).toBe('_blank');
+        expect(routerMock.resolve).toHaveBeenCalledWith({
+            name: 'kyc-status',
+            query: { user_name: bookingDetailsMock.Booking.VOUserName },
+        });
     });
 
-    it('encodes the username in the KYC status URL', async () => {
+    it('passes special characters in the username to the KYC route query', async () => {
         store.state.bookingPortal.bookingDetails = {
             ...bookingDetailsMock,
             Booking: {
@@ -440,9 +438,10 @@ describe('TemplateBookingPortal.vue', () => {
         };
         await wrapper.vm.$nextTick();
 
-        expect(wrapper.find('a.kyc-link').attributes('href')).toBe(
-            `${PARKSPOT_ORIGIN}/internal/users/kyc-status?user_name=${encodeURIComponent('vo user+1')}`,
-        );
+        expect(routerMock.resolve).toHaveBeenCalledWith({
+            name: 'kyc-status',
+            query: { user_name: 'vo user+1' },
+        });
     });
 
     it('renders mobile number as anchor link to parking request search portal', async () => {
@@ -451,10 +450,15 @@ describe('TemplateBookingPortal.vue', () => {
         const mobileLink = wrapper.find('a.mobile-link');
 
         expect(mobileLink.exists()).toBe(true);
-        expect(mobileLink.attributes('href')).toBe(
-            `${PARKSPOT_ORIGIN}/internal/search-portal?tab=parking-request&mobile=${encodeURIComponent(bookingDetailsMock.Booking.Mobile)}`,
-        );
+        expect(mobileLink.attributes('href')).toBe('/mocked/SearchPortal');
         expect(mobileLink.attributes('target')).toBe('_blank');
+        expect(routerMock.resolve).toHaveBeenCalledWith({
+            name: 'SearchPortal',
+            query: {
+                tab: 'parking-request',
+                mobile: bookingDetailsMock.Booking.Mobile,
+            },
+        });
     });
 
     it('hides KYC link when status is NotSet or username is missing', async () => {
