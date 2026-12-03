@@ -655,12 +655,6 @@ import AtomInput from '@/components/atoms/AtomInput.vue';
 import moment from 'moment';
 import RefundDialog from '@/components/global/RefundDialog.vue';
 import SelectInput from '@/components/global/SelectInput.vue';
-import { MAYA_API_DOMAIN } from '@/services/api';
-
-const PARKSPOT_ORIGIN = MAYA_API_DOMAIN.replace(
-    'maya-uat.parkspot.in',
-    'uat.parkspot.in',
-).replace('maya-in.parkspot.in', 'www.parkspot.in');
 
 export default {
     name: 'TemplateBookingPortal',
@@ -753,16 +747,27 @@ export default {
 
         parkingRequestSearchUrl() {
             const mobile = this.currBookingDetails?.Booking?.Mobile;
-            return mobile
-                ? `${PARKSPOT_ORIGIN}/internal/search-portal?tab=parking-request&mobile=${encodeURIComponent(mobile)}`
-                : '#';
+            if (!mobile) return '#';
+
+            return this.$router.resolve({
+                name: 'SearchPortal',
+                query: {
+                    tab: 'parking-request',
+                    mobile: mobile,
+                },
+            }).href;
         },
 
         kycStatusUrl() {
             const username = this.currBookingDetails?.Booking?.VOUserName;
-            return username
-                ? `${PARKSPOT_ORIGIN}/internal/users/kyc-status?user_name=${encodeURIComponent(username)}`
-                : '#';
+            if (!username) return '#';
+
+            return this.$router.resolve({
+                name: 'kyc-status',
+                query: {
+                    user_name: username,
+                },
+            }).href;
         },
 
         selectedAgent: {
