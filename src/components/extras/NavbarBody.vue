@@ -7,14 +7,9 @@
                 <div class="company-logo">
                     <router-link :to="{ name: 'Home' }">
                         <AtomImage
-                            class="ps-icon"
-                            src="/assets/pstopmini.png"
-                            alt="parkspot icon"
-                        />
-                        <AtomImage
-                            class="ps-text"
-                            src="/assets/pstoptext.png"
-                            alt="parkspot text"
+                            class="ps-logo"
+                            src="/assets/ps__logo_horizontal_light_bg.png"
+                            alt="ParkSpot"
                         />
                     </router-link>
                 </div>
@@ -232,14 +227,9 @@
                                 <div class="company-logo">
                                     <router-link :to="{ name: 'Home' }">
                                         <AtomImage
-                                            class="ps-icon"
-                                            src="/assets/pstopmini.png"
-                                            alt="parkspot icon"
-                                        />
-                                        <AtomImage
-                                            class="ps-text"
-                                            src="/assets/pstoptext.png"
-                                            alt="parkspot text"
+                                            class="ps-logo"
+                                            src="/assets/ps__logo_horizontal_light_bg.png"
+                                            alt="ParkSpot"
                                         />
                                     </router-link>
                                 </div>

@@ -20,39 +20,37 @@
 }
 
 .company-logo {
-    margin-right: 2.5rem;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    margin-right: 1.875rem;
 
     a {
         display: inline-flex;
+        align-items: center;
 
-        .ps-icon {
-            width: 36px;
-            height: 36px;
-
-            @media only screen and (max-width: 1024px) {
-                width: 30px;
-                height: 30px;
-            }
-        }
-
-        .ps-text {
-            width: 165px;
-            height: 36px;
+        .ps-logo {
+            width: 140px;
 
             @media only screen and (max-width: 1024px) {
-                width: 145;
-                height: 30px;
+                width: 145px;
             }
 
             @media only screen and (max-width: 680px) {
-                display: none;
+                width: 145px;
             }
         }
+    }
+
+    @media only screen and (max-width: 680px) {
+        margin-right: 0.5rem;
     }
 }
 
 .menu-wrapper {
     display: flex;
+    margin: 0;
+    padding: 0;
 }
 
 .menu-wrapper-left {
@@ -94,6 +92,7 @@
             color: var(--parkspot-black);
             font-weight: 500;
             font-size: 1.125rem;
+            line-height: 1.5rem;
         }
 
         .menu-title {
@@ -113,7 +112,7 @@
 
         span {
             font-size: 1.125rem;
-            line-height: 1.25rem;
+            line-height: 1.5rem;
         }
 
         .menu-item-dropdown {
@@ -171,15 +170,38 @@
     display: none;
     margin: 0 auto;
 
+    p {
+        margin: 0;
+    }
+
     a {
-        font-size: 1.25rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 16px;
         font-weight: 500;
+        line-height: 24px;
+        white-space: nowrap;
         border-bottom: 2px solid var(--primary-color);
         color: var(--parkspot-black);
     }
 
     @media only screen and (max-width: 750px) {
         display: block;
+    }
+}
+
+@media only screen and (max-width: 360px) {
+    .company-logo {
+        margin-right: 4px;
+
+        a .ps-logo {
+            width: 115px;
+        }
+    }
+
+    .mobile-phone-link a {
+        font-size: 12px;
     }
 }
 
