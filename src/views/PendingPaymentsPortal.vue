@@ -519,7 +519,7 @@ export default {
 
         resolvedUpiId() {
             const upiId = String(
-                this.selectedPayment?.Account?.UpiId || '',
+                this.selectedPayment?.Account?.UpiID || '',
             ).trim();
 
             if (upiId) return upiId;
@@ -528,7 +528,7 @@ export default {
                 this.selectedPayment?.Account?.BankAccountNumber || '',
             ).replace(/\s+/g, '');
 
-            const ifsc = String(this.selectedPayment?.Account?.IfscCode || '')
+            const ifsc = String(this.selectedPayment?.Account?.IFSCCode || '')
                 .replace(/\s+/g, '')
                 .toUpperCase();
 
