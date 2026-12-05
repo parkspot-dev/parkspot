@@ -109,8 +109,8 @@ describe('Vuex - spot module', () => {
 
         it('setPaymentDetails with bank account', async () => {
             await store.dispatch('spot/setPaymentDetails', {
-                account_number: '123',
-                ifsc_code: 'IFSC001',
+                BankAccountNumber: '123',
+                IFSCCode: 'IFSC001',
             });
             expect(store.state.spot.paymentDetails).toBe('123/IFSC001');
         });
