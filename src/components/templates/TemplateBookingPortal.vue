@@ -796,16 +796,27 @@ export default {
 
         parkingRequestSearchUrl() {
             const mobile = this.currBookingDetails?.Booking?.Mobile;
-            return mobile
-                ? `https://www.parkspot.in/internal/search-portal?tab=parking-request&mobile=${mobile}`
-                : '#';
+            if (!mobile) return '#';
+
+            return this.$router.resolve({
+                name: 'SearchPortal',
+                query: {
+                    tab: 'parking-request',
+                    mobile: mobile,
+                },
+            }).href;
         },
 
         kycStatusUrl() {
-            const mobile = this.currBookingDetails?.Booking?.Mobile;
-            return mobile
-                ? `https://www.parkspot.in/internal/users/kyc-status?mobile=${mobile}`
-                : '#';
+            const username = this.currBookingDetails?.Booking?.VOUserName;
+            if (!username) return '#';
+
+            return this.$router.resolve({
+                name: 'kyc-status',
+                query: {
+                    user_name: username,
+                },
+            }).href;
         },
 
         selectedAgent: {
