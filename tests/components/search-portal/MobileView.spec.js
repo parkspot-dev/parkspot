@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import MobileView from '@/components/search-portal/MobileView.vue';
+import AtomSelectInput from '@/components/atoms/AtomSelectInput.vue';
 
 describe('MobileView.vue', () => {
     let wrapper;
@@ -33,6 +34,7 @@ describe('MobileView.vue', () => {
         { id: 0, name: 'StatusNotSet' },
         { id: 1, name: 'Registered' },
         { id: 2, name: 'Processing' },
+        { id: 6, name: 'Archive' },
     ];
 
     const agentList = [{ id: 1, name: 'dev' }];
@@ -46,27 +48,52 @@ describe('MobileView.vue', () => {
     const storeOldComment = vi.fn();
 
     const stubs = {
-        AtomDatePicker: {
+        'AtomDatePicker': {
             props: ['assignedDate', 'size'],
             template:
                 '<div class="atom-date-picker" @click="$emit(\'changed\', \'2024-02-01\')"></div>',
         },
-        AtomInput: {
+        'AtomInput': {
             props: ['modelValue', 'size'],
             template:
                 '<input class="atom-input" :value="modelValue" @change="$emit(\'change\', $event)" />',
         },
-        AtomSelectInput: {
-            props: ['modelValue', 'list', 'size'],
-            template:
-                '<select class="atom-select-input" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value); $emit(\'change\', $event.target.value)"></select>',
+        'b-field': {
+            template: '<div class="b-field-stub"><slot /></div>',
         },
-        AtomTextarea: {
+        'b-select': {
+            props: ['modelValue'],
+            emits: ['update:modelValue'],
+            data() {
+                return { selectedValue: this.modelValue };
+            },
+            watch: {
+                modelValue(value) {
+                    this.selectedValue = value;
+                },
+            },
+            methods: {
+                onChange(event) {
+                    const rawValue = event.target.value;
+                    const value = Number.isNaN(Number(rawValue))
+                        ? rawValue
+                        : Number(rawValue);
+                    this.selectedValue = value;
+                    this.$emit('update:modelValue', value);
+                },
+            },
+            template: `
+                <select :value="selectedValue" @change="onChange">
+                    <slot />
+                </select>
+            `,
+        },
+        'AtomTextarea': {
             props: ['modelValue', 'maxlength', 'rowNo', 'size', 'placeholder'],
             template:
                 '<textarea class="atom-textarea" :value="modelValue" @mousedown="$emit(\'mousedown\')" @change="$emit(\'changed\', $event.target.value)"></textarea>',
         },
-        AtomTooltip: {
+        'AtomTooltip': {
             props: ['label'],
             template: '<div class="atom-tooltip"><slot /></div>',
         },
@@ -133,9 +160,7 @@ describe('MobileView.vue', () => {
 
     it('handles agent assignment for admin and non-admin states', async () => {
         const adminWrapper = mountComponent({ isAdmin: true });
-        await adminWrapper
-            .findComponent(stubs.AtomSelectInput)
-            .vm.$emit('change', 1);
+        await adminWrapper.findComponent(AtomSelectInput).vm.$emit('change', 1);
         expect(adminWrapper.emitted('agent-update')[0]).toEqual([
             parkingRequests[0],
             1,
@@ -160,7 +185,7 @@ describe('MobileView.vue', () => {
     it('handles status, date, latlng updates and toSrp click', async () => {
         wrapper = mountComponent();
         await wrapper
-            .findAllComponents(stubs.AtomSelectInput)[0]
+            .findAllComponents(AtomSelectInput)[0]
             .vm.$emit('change', 2);
         expect(wrapper.emitted('status-update')[0]).toEqual([
             parkingRequests[0],
@@ -182,6 +207,36 @@ describe('MobileView.vue', () => {
         expect(wrapper.emitted('latlng-update')[0]).toEqual([
             parkingRequests[0],
             '28.7, 77.3',
+        ]);
+    });
+
+    it('resets the status select when archive modal closes', async () => {
+        const row = { ...parkingRequests[0], Status: 1 };
+        wrapper = mountComponent({
+            isAdmin: false,
+            parkingRequests: [row],
+        });
+
+        const initialSelect = wrapper.findComponent(AtomSelectInput);
+        await initialSelect.find('select').setValue('6');
+
+        expect(row.Status).toBe(1);
+        expect(wrapper.emitted('status-update')).toEqual([[row, 6]]);
+
+        await wrapper.setProps({ isArchiveModalOpen: true });
+        const selectWhileOpen = wrapper.findComponent(AtomSelectInput);
+        expect(selectWhileOpen.vm.$.uid).not.toBe(initialSelect.vm.$.uid);
+
+        await wrapper.setProps({ isArchiveModalOpen: false });
+        const resetSelect = wrapper.findComponent(AtomSelectInput);
+        expect(resetSelect.vm.$.uid).not.toBe(selectWhileOpen.vm.$.uid);
+        expect(resetSelect.find('select').element.value).toBe('1');
+
+        await resetSelect.find('select').setValue('6');
+        expect(row.Status).toBe(1);
+        expect(wrapper.emitted('status-update')).toEqual([
+            [row, 6],
+            [row, 6],
         ]);
     });
 

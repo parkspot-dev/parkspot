@@ -2,6 +2,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createStore } from 'vuex';
 import TemplateSearchPortal from '@/components/templates/TemplateSearchPortal.vue';
+import AtomSelectInput from '@/components/atoms/AtomSelectInput.vue';
 import { MAX_REGISTERED_REQUESTS } from '@/constant/constant';
 
 describe('TemplateSearchPortal.vue', () => {
@@ -79,17 +80,79 @@ describe('TemplateSearchPortal.vue', () => {
                 },
                 stubs: {
                     'AtomButton': {
-                        template:
-                            '<button class="atom-button" @click="$emit(\'click\')"><slot /></button>',
+                        template: `
+                            <button
+                                class="atom-button"
+                                @click="$emit('click'); $emit('btn-click')"
+                            >
+                                <slot />
+                            </button>
+                        `,
                     },
                     'AtomIcon': true,
                     'AtomInput': true,
-                    'AtomTextarea': true,
                     'AtomDatePicker': true,
-                    'AtomSelectInput': true,
+                    'b-input': {
+                        props: [
+                            'modelValue',
+                            'maxlength',
+                            'placeholder',
+                            'readonly',
+                            'rows',
+                        ],
+                        emits: ['update:modelValue'],
+                        template: `
+                            <textarea
+                                :value="modelValue"
+                                :maxlength="maxlength"
+                                :placeholder="placeholder"
+                                :readonly="readonly"
+                                :rows="rows"
+                                @input="$emit('update:modelValue', $event.target.value)"
+                            />
+                        `,
+                    },
+                    'b-field': {
+                        template: '<div class="b-field-stub"><slot /></div>',
+                    },
+                    'b-select': {
+                        props: ['modelValue'],
+                        emits: ['update:modelValue'],
+                        data() {
+                            return { selectedValue: this.modelValue };
+                        },
+                        watch: {
+                            modelValue(value) {
+                                this.selectedValue = value;
+                            },
+                        },
+                        methods: {
+                            onChange(event) {
+                                const rawValue = event.target.value;
+                                const value = Number.isNaN(Number(rawValue))
+                                    ? rawValue
+                                    : Number(rawValue);
+                                this.selectedValue = value;
+                                this.$emit('update:modelValue', value);
+                            },
+                        },
+                        template: `
+                            <select
+                                :value="selectedValue"
+                                @change="onChange"
+                            >
+                                <slot />
+                            </select>
+                        `,
+                    },
                     'SelectInput': true,
                     'FilterDropdown': true,
                     'MobileView': true,
+                    'b-modal': {
+                        props: ['modelValue'],
+                        template:
+                            '<div v-if="modelValue" class="b-modal-stub"><slot /></div>',
+                    },
                     'b-table': {
                         template: '<div><slot /></div>',
                     },
@@ -259,6 +322,161 @@ describe('TemplateSearchPortal.vue', () => {
         await flushPromises();
         const payload = wrapper.emitted('updateRequest').at(-1)[0];
         expect(payload.Status).toBe(2);
+    });
+
+    it('reopens archive after the status select is used again following cancel', async () => {
+        const getStatusSelect = () =>
+            wrapper
+                .findAllComponents(AtomSelectInput)
+                .find((select) => select.props('modelValue') === 1);
+
+        await wrapper.setData({ windowWidth: 1200, isMobileDevice: false });
+        const initialSelect = getStatusSelect();
+        expect(initialSelect).toBeTruthy();
+
+        await initialSelect.find('select').setValue('6');
+        expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+        expect(wrapper.emitted('updateRequest')).toBeFalsy();
+
+        const cancelButton = wrapper
+            .findAll('.archive-modal-foot button')
+            .find((button) => button.text() === 'Cancel');
+        await cancelButton.trigger('click');
+
+        expect(wrapper.vm.isArchiveModalOpen).toBe(false);
+        const resetSelect = getStatusSelect();
+        expect(resetSelect.find('select').element.value).toBe('1');
+
+        await resetSelect.find('select').setValue('6');
+        expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+        expect(wrapper.emitted('updateRequest')).toBeFalsy();
+    });
+
+    describe('archive status handling', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date(2024, 2, 5, 12));
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('opens the reason popup without changing status or emitting an update', async () => {
+            const row = { ID: 11, Status: 2, Comments: '' };
+
+            await wrapper.vm.onStatusUpdate(row, 6);
+
+            expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+            expect(wrapper.vm.selectedArchiveRow).toMatchObject(row);
+            expect(row.Status).toBe(2);
+            expect(wrapper.emitted('updateRequest')).toBeFalsy();
+        });
+
+        it('renders the named archive modal and fills the reason from checkboxes', async () => {
+            const row = { ID: 16, Name: 'Ravi', Status: 1, Comments: '' };
+            await wrapper.vm.onStatusUpdate(row, 'Archive');
+
+            const checkboxes = wrapper.findAll(
+                '.archive-reason-option input[type="checkbox"]',
+            );
+            expect(wrapper.find('.modal-card-head').exists()).toBe(true);
+            expect(wrapper.find('.modal-card-body').exists()).toBe(true);
+            expect(wrapper.find('.modal-card-foot').exists()).toBe(true);
+            expect(wrapper.find('.modal-card-head .delete').exists()).toBe(
+                false,
+            );
+            expect(wrapper.find('.modal-card-title').text()).toBe(
+                'Archive request: Ravi',
+            );
+            expect(wrapper.find('.archive-modal-body > p').text()).toBe(
+                'Reason:',
+            );
+            expect(checkboxes).toHaveLength(3);
+            expect(wrapper.text()).toContain('User is not responding');
+            expect(wrapper.text()).toContain('User has found a parking spot');
+            expect(wrapper.text()).toContain('Request is a duplicate');
+            expect(
+                wrapper
+                    .find('textarea[placeholder="Enter archive reason..."]')
+                    .attributes('rows'),
+            ).toBe('4');
+
+            await checkboxes[0].setValue(true);
+            await checkboxes[1].setValue(true);
+            expect(wrapper.vm.archiveReason).toBe(
+                'User is not responding\nUser has found a parking spot',
+            );
+            expect(
+                wrapper.find('textarea[placeholder="Enter archive reason..."]')
+                    .element.value,
+            ).toBe('User is not responding\nUser has found a parking spot');
+
+            await checkboxes[0].setValue(false);
+            expect(wrapper.vm.archiveReason).toBe(
+                'User has found a parking spot',
+            );
+        });
+
+        it('submits the archive status and a dated archive reason comment', async () => {
+            const row = { ID: 13, Status: 2, Comments: 'Previous note' };
+            await wrapper.vm.onStatusUpdate(row, 6);
+            const reasonInput = wrapper.find(
+                'textarea[placeholder="Enter archive reason..."]',
+            );
+            await reasonInput.setValue('  User is not responding  ');
+            const selectedRow = wrapper.vm.selectedArchiveRow;
+
+            const submitButton = wrapper
+                .findAll('.archive-modal-foot button')
+                .find((button) => button.text() === 'Submit');
+            await submitButton.trigger('click');
+
+            expect(selectedRow.Status).toBe(6);
+            expect(selectedRow.Comments).toBe(
+                'Previous note\narchive reason : User is not responding [5/03]',
+            );
+            expect(wrapper.emitted('updateRequest').at(-1)[0]).toBe(
+                selectedRow,
+            );
+            expect(wrapper.vm.isArchiveModalOpen).toBe(false);
+            expect(wrapper.vm.archiveReason).toBe('');
+        });
+
+        it('does not submit an empty reason', async () => {
+            const row = { ID: 14, Status: 2, Comments: 'Previous note' };
+            await wrapper.vm.onStatusUpdate(row, 6);
+            const submitButton = wrapper
+                .findAll('.archive-modal-foot button')
+                .find((button) => button.text() === 'Submit');
+
+            expect(row).toEqual({
+                ID: 14,
+                Status: 2,
+                Comments: 'Previous note',
+            });
+            expect(submitButton.attributes('disabled')).toBeDefined();
+            expect(wrapper.emitted('updateRequest')).toBeFalsy();
+            expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+        });
+
+        it('cancel closes the archive popup without updating the request', async () => {
+            const row = { ID: 15, Status: 2, Comments: '' };
+            await wrapper.vm.onStatusUpdate(row, 6);
+            wrapper.vm.toggleArchiveReason('User is not responding', true);
+
+            const cancelButton = wrapper
+                .findAll('.archive-modal-foot button')
+                .find((button) => button.text() === 'Cancel');
+            await cancelButton.trigger('click');
+
+            expect(row.Status).toBe(2);
+            expect(row.Comments).toBe('');
+            expect(wrapper.emitted('updateRequest')).toBeFalsy();
+            expect(wrapper.vm.isArchiveModalOpen).toBe(false);
+            expect(wrapper.vm.selectedArchiveRow).toBeNull();
+            expect(wrapper.vm.selectedArchiveReasons).toEqual([]);
+        });
     });
 
     it('emits updateRequest when date is updated via onDateUpdate', async () => {

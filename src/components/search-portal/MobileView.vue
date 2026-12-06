@@ -114,7 +114,8 @@
                     <div class="status-section">
                         <p><b>Status:</b> {{ statusList[row.Status].name }}</p>
                         <AtomSelectInput
-                            v-model="row.Status"
+                            :key="`${row.ID}-${isArchiveModalOpen}`"
+                            :model-value="row.Status"
                             :list="statusList"
                             size="is-small"
                             @change="$emit('status-update', row, $event)"
@@ -185,6 +186,7 @@ export default {
     props: {
         parkingRequests: { type: Array, required: true },
         isEmpty: { type: Boolean, required: true },
+        isArchiveModalOpen: { type: Boolean, default: false },
         isAdmin: { type: Boolean, default: false },
         isAssignDisabled: { type: Boolean, default: false },
         newCommentMap: { type: Object, required: true },
