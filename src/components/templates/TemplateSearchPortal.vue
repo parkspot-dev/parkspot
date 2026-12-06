@@ -554,13 +554,18 @@
             </section>
             <footer class="modal-card-foot archive-modal-foot">
                 <AtomButton
+                    outlined
+                    type="is-danger"
+                    class="archive-cancel-button"
+                    @btn-click="closeArchiveModal"
+                >
+                    Cancel
+                </AtomButton>
+                <AtomButton
                     :disabled="!archiveReason.trim()"
                     @btn-click="submitArchive"
                 >
                     Submit
-                </AtomButton>
-                <AtomButton outlined @btn-click="closeArchiveModal">
-                    Cancel
                 </AtomButton>
             </footer>
         </div>
@@ -1326,6 +1331,13 @@ $portal-font-size: 13px;
 .archive-modal-foot {
     justify-content: flex-end;
     gap: 8px;
+}
+
+.archive-modal-foot .archive-cancel-button.button,
+.archive-modal-foot .archive-cancel-button.button:hover {
+    background-color: var(--parkspot-white) !important;
+    border-color: var(--parkspot-red);
+    color: var(--parkspot-red);
 }
 
 .error {
