@@ -1305,14 +1305,13 @@ export default {
     .value-col {
         width: 70%;
         text-align: left;
-
-        p {
+        }
+       .value-col p {
             margin-bottom: 16px;
             min-height: 22px;
             display: flex;
             align-items: center;
         }
-    }
 
     .site-id-value {
         display: flex;
