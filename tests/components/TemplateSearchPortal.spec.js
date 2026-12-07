@@ -4,6 +4,7 @@ import { createStore } from 'vuex';
 import TemplateSearchPortal from '@/components/templates/TemplateSearchPortal.vue';
 import AtomSelectInput from '@/components/atoms/AtomSelectInput.vue';
 import { MAX_REGISTERED_REQUESTS } from '@/constant/constant';
+import { ParkingRequestStatus } from '@/constant/enums';
 
 describe('TemplateSearchPortal.vue', () => {
     let store;
@@ -418,6 +419,30 @@ describe('TemplateSearchPortal.vue', () => {
             );
         });
 
+        it('renders only the Spot Denied reasons in the Spot Denied modal', async () => {
+            const row = { ID: 17, Name: 'Ravi', Status: 1, Comments: '' };
+            await wrapper.vm.onStatusUpdate(row, 'SpotDenied');
+
+            const reasonOptions = wrapper
+                .findAll('.archive-reason-option')
+                .map((option) => option.text().trim());
+
+            expect(wrapper.find('.modal-card-title').text()).toBe(
+                'Spot Denied request: Ravi',
+            );
+            expect(reasonOptions).toEqual(['Rate issue', 'Distance issue']);
+            expect(wrapper.text()).not.toContain('User is not responding');
+            expect(wrapper.text()).not.toContain(
+                'User has found a parking spot',
+            );
+            expect(wrapper.text()).not.toContain('Request is a duplicate');
+            expect(
+                wrapper
+                    .find('textarea[placeholder="Enter spot denied reason..."]')
+                    .exists(),
+            ).toBe(true);
+        });
+
         it('submits the archive status and a dated archive reason comment', async () => {
             const row = { ID: 13, Status: 2, Comments: 'Previous note' };
             await wrapper.vm.onStatusUpdate(row, 6);
@@ -441,6 +466,27 @@ describe('TemplateSearchPortal.vue', () => {
             );
             expect(wrapper.vm.isArchiveModalOpen).toBe(false);
             expect(wrapper.vm.archiveReason).toBe('');
+        });
+
+        it('submits Spot Denied status and a dated Spot Denied reason comment', async () => {
+            const row = { ID: 18, Status: 2, Comments: 'Previous note' };
+            await wrapper.vm.onStatusUpdate(row, 'SpotDenied');
+
+            const rateIssue = wrapper
+                .findAll('.archive-reason-option input[type="checkbox"]')[0];
+            await rateIssue.setValue(true);
+
+            const submitButton = wrapper
+                .findAll('.archive-modal-foot button')
+                .find((button) => button.text() === 'Submit');
+            await submitButton.trigger('click');
+
+            expect(row.Status).toBe(ParkingRequestStatus.RequestSpotDenied);
+            expect(row.Comments).toBe(
+                'Previous note\nspot denied reason : Rate issue [5/03]',
+            );
+            expect(wrapper.emitted('updateRequest').at(-1)[0]).toEqual(row);
+            expect(wrapper.vm.isArchiveModalOpen).toBe(false);
         });
 
         it('does not submit an empty reason', async () => {
