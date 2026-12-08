@@ -185,10 +185,10 @@ export default {
                 this.form.PaymentApp = acc.PaymentApp ?? null;
             }
 
-            if (acc.account_number || acc.ifsc_code) {
+            if (acc.BankAccountNumber || acc.IFSCCode) {
                 this.form.mode = 'bank';
-                this.form.account_number = acc.account_number || '';
-                this.form.ifsc_code = acc.ifsc_code || '';
+                this.form.account_number = acc.BankAccountNumber || '';
+                this.form.ifsc_code = acc.IFSCCode || '';
             }
         },
 
