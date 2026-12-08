@@ -525,13 +525,14 @@
         <div class="modal-card archive-modal-card">
             <header class="modal-card-head">
                 <p class="modal-card-title">
-                    Archive request: {{ selectedArchiveRow?.Name }}
+                    {{ archiveActionLabel }} request:
+                    {{ selectedArchiveRow?.Name }}
                 </p>
             </header>
             <section class="modal-card-body archive-modal-body">
                 <p>Reason:</p>
                 <label
-                    v-for="reason in archiveReasonOptions"
+                    v-for="reason in currentReasonOptions"
                     :key="reason"
                     class="archive-reason-option"
                 >
@@ -548,7 +549,7 @@
                     v-model="archiveReason"
                     :row-no="4"
                     :size="'is-small'"
-                    :placeholder="'Enter archive reason...'"
+                    :placeholder="`Enter ${archiveActionLabel.toLowerCase()} reason...`"
                     class="archive-reason-textarea"
                 />
             </section>
@@ -658,12 +659,18 @@ export default {
             // Controls whether the archive reason modal is displayed.
             isArchiveModalOpen: false,
             selectedArchiveRow: null,
+            selectedRequestStatus: null,
+            archiveActionLabel: 'Archive',
             archiveReason: '',
             selectedArchiveReasons: [],
             archiveReasonOptions: [
                 'User is not responding',
                 'User has found a parking spot',
                 'Request is a duplicate',
+            ],
+            spotDeniedReasonOptions: [
+                'Rate issue',
+                'Distance issue',
             ],
             selectedRow: {},
             newComment: '',
@@ -683,6 +690,12 @@ export default {
         };
     },
     computed: {
+        currentReasonOptions() {
+            return this.selectedRequestStatus ===
+                ParkingRequestStatus.RequestSpotDenied
+                ? this.spotDeniedReasonOptions
+                : this.archiveReasonOptions;
+        },
         ...mapState('searchPortal', [
             'agentList',
             'expiringRequestsCount',
@@ -881,9 +894,17 @@ export default {
                 status = foundStatus.id;
             }
 
-            if (status === ParkingRequestStatus.RequestArchive) {
+            if (
+                status === ParkingRequestStatus.RequestArchive ||
+                status === ParkingRequestStatus.RequestSpotDenied
+            ) {
                 this.isOpen = false;
                 this.selectedArchiveRow = spotData;
+                this.selectedRequestStatus = status;
+                this.archiveActionLabel =
+                    status === ParkingRequestStatus.RequestSpotDenied
+                        ? 'Spot Denied'
+                        : 'Archive';
                 this.archiveReason = '';
                 this.selectedArchiveReasons = [];
                 this.isArchiveModalOpen = true;
@@ -924,11 +945,16 @@ export default {
 
             const row = this.selectedArchiveRow;
             const commentDate = this.formatDate(new Date(), 'D/MM');
-            const archiveComment = `archive reason : ${reason} [${commentDate}]`;
+            const reasonLabel =
+                this.selectedRequestStatus ===
+                ParkingRequestStatus.RequestSpotDenied
+                    ? 'spot denied reason'
+                    : 'archive reason';
+            const archiveComment = `${reasonLabel} : ${reason} [${commentDate}]`;
             row.Comments = row.Comments
                 ? `${row.Comments}\n${archiveComment}`
                 : archiveComment;
-            row.Status = ParkingRequestStatus.RequestArchive;
+            row.Status = this.selectedRequestStatus;
             this.$emit('updateRequest', row);
             this.closeArchiveModal();
         },
@@ -936,6 +962,8 @@ export default {
         closeArchiveModal() {
             this.isArchiveModalOpen = false;
             this.selectedArchiveRow = null;
+            this.selectedRequestStatus = null;
+            this.archiveActionLabel = 'Archive';
             this.archiveReason = '';
             this.selectedArchiveReasons = [];
         },
