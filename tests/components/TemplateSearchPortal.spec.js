@@ -591,6 +591,9 @@ describe('TemplateSearchPortal.vue', () => {
         expect(wrapper.vm.formatDate('2024-01-15T10:00:00Z')).toBe(
             '2024-01-15',
         );
+        expect(wrapper.vm.formatDate(new Date(2024, 0, 5, 12), 'D/MM')).toBe(
+            '5/01',
+        );
     });
 
     it('getLatLng returns lat,lng string', () => {

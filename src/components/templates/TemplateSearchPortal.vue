@@ -655,6 +655,7 @@ export default {
             },
             oldComments: '',
             isOpen: false,
+            // Controls whether the archive reason modal is displayed.
             isArchiveModalOpen: false,
             selectedArchiveRow: null,
             archiveReason: '',
@@ -860,11 +861,8 @@ export default {
             }
 
             newComment = `${oldComment}\n${newComment}`;
-            const date = new Date();
-            const dd = date.getDate();
-            let mm = date.getMonth() + 1;
-            if (mm < 10) mm = '0' + mm;
-            row.Comments = `${newComment} [${dd}/${mm}]`;
+            const commentDate = this.formatDate(new Date(), 'D/MM');
+            row.Comments = `${newComment} [${commentDate}]`;
             this.$emit('updateRequest', row);
             // Reset stored old comment
             this.oldComments = row.Comments;
@@ -925,11 +923,8 @@ export default {
             if (!reason || !this.selectedArchiveRow) return;
 
             const row = this.selectedArchiveRow;
-            const date = new Date();
-            const day = date.getDate();
-            let month = date.getMonth() + 1;
-            if (month < 10) month = '0' + month;
-            const archiveComment = `archive reason : ${reason} [${day}/${month}]`;
+            const commentDate = this.formatDate(new Date(), 'D/MM');
+            const archiveComment = `archive reason : ${reason} [${commentDate}]`;
             row.Comments = row.Comments
                 ? `${row.Comments}\n${archiveComment}`
                 : archiveComment;
@@ -986,9 +981,9 @@ export default {
         },
 
         // formatDate to formate the date in 'YYYY-MM-DD' ex: "2024-08-12"
-        formatDate(date) {
+        formatDate(date, format = 'YYYY-MM-DD') {
             if (!date) return '';
-            return moment(date).format('YYYY-MM-DD');
+            return moment(date).format(format);
         },
 
         handleExpiringRequests() {
