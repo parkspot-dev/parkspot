@@ -107,7 +107,10 @@
                             v-if="editField === 'Booking Details'"
                             class="select"
                         >
-                            <select v-model="currBookingDetails.Booking.Status">
+                            <select
+                                :value="currBookingDetails.Booking.Status"
+                                @change="handleBookingStatusChange"
+                            >
                                 <option
                                     v-for="option in availableBookingStatusOptions"
                                     :key="option.value"
@@ -546,23 +549,32 @@
                         <strong> Refund </strong>
                     </div>
                 </div>
-                <div v-if="currBookingDetails?.Booking.Payments">
+                <div
+                    v-if="currBookingDetails?.Booking.Payments"
+                    class="payment-rows"
+                >
                     <div
                         v-for="payment in currBookingDetails?.Booking.Payments"
                         :key="payment.PaymentID"
                         class="row"
                     >
-                        <div class="cell">{{ payment.PaymentID }}</div>
-                        <div class="cell">
+                        <div class="cell" data-label="Payment ID">
+                            {{ payment.PaymentID }}
+                        </div>
+                        <div class="cell" data-label="CreatedAt">
                             {{ getFormattedDate(payment.CreatedAt) }}
                         </div>
-                        <div class="cell">
+                        <div class="cell" data-label="ReceivedAt">
                             {{ getFormattedDate(payment.SucceededAt) }}
                         </div>
-                        <div class="cell">
+                        <div class="cell" data-label="TransferredAt">
                             {{ getFormattedDate(payment.TransferredAt) }}
                         </div>
-                        <div v-if="isAdmin" class="update-payment">
+                        <div
+                            v-if="isAdmin"
+                            class="cell update-payment"
+                            data-label="Payment Type"
+                        >
                             <SelectInput
                                 :model-value="getPaymentTypeLabel(payment.Type)"
                                 :list="paymentTypeLabels"
@@ -572,10 +584,10 @@
                                 "
                             />
                         </div>
-                        <div v-else class="cell">
+                        <div v-else class="cell" data-label="Payment Type">
                             {{ getPaymentTypeLabel(payment.Type) }}
                         </div>
-                        <div class="cell">
+                        <div class="cell" data-label="Status">
                             <div
                                 class="status-indicator"
                                 :class="getPaymentClass(payment.Status)"
@@ -598,9 +610,13 @@
                                 </AtomIcon>
                             </div>
                         </div>
-                        <div class="cell">₹ {{ payment.Amount }}</div>
-                        <div class="cell">₹ {{ payment.AmountToSo }}</div>
-                        <div v-if="isAdmin" class="cell">
+                        <div class="cell" data-label="Amount">
+                            ₹ {{ payment.Amount }}
+                        </div>
+                        <div class="cell" data-label="Amount ToSo">
+                            ₹ {{ payment.AmountToSo }}
+                        </div>
+                        <div v-if="isAdmin" class="cell" data-label="Refund">
                             <div class="icon-cell">
                                 <img
                                     v-if="
@@ -667,6 +683,68 @@
                 </footer>
             </div>
         </b-modal>
+        <b-modal
+            v-model="isBookingCancellationModalOpen"
+            has-modal-card
+            trap-focus
+            :destroy-on-hide="false"
+        >
+            <div class="modal-card booking-cancellation-modal">
+                <header class="modal-card-head">
+                    <p class="modal-card-title">
+                        Cancel booking: {{ currBookingDetails.Booking.ID }}
+                    </p>
+                </header>
+                <section class="modal-card-body booking-cancellation-body">
+                    <p>Reason:</p>
+                    <label
+                        v-for="reason in bookingCancellationReasonOptions"
+                        :key="reason"
+                        class="booking-cancellation-reason"
+                    >
+                        <input
+                            type="checkbox"
+                            :checked="
+                                selectedBookingCancellationReasons.includes(
+                                    reason,
+                                )
+                            "
+                            @change="
+                                toggleBookingCancellationReason(
+                                    reason,
+                                    $event.target.checked,
+                                )
+                            "
+                        />
+                        <span>{{ reason }}</span>
+                    </label>
+                    <textarea
+                        v-model="bookingCancellationReason"
+                        class="booking-cancellation-textarea"
+                        rows="4"
+                        placeholder="Enter cancellation reason..."
+                    ></textarea>
+                </section>
+                <footer class="modal-card-foot booking-cancellation-actions">
+                    <AtomButton
+                        outlined
+                        type="is-danger"
+                        class="booking-cancellation-cancel-button"
+                        @btn-click="closeBookingCancellationModal"
+                    >
+                        Cancel
+                    </AtomButton>
+                    <AtomButton
+                        :disabled="
+                            !bookingCancellationReason.trim()
+                        "
+                        @btn-click="submitBookingCancellation"
+                    >
+                        Submit
+                    </AtomButton>
+                </footer>
+            </div>
+        </b-modal>
     </section>
 </template>
 
@@ -727,6 +805,14 @@ export default {
             paymentPeriodicityLabels: PaymentPeriodicityLabels,
             paymentTypeLabels: PaymentTypeLabels,
             refundDialogVisible: false,
+            isBookingCancellationModalOpen: false,
+            bookingCancellationReasonOptions: [
+                'VO moved to different location',
+                'Expected short term',
+                'SO purchased vehicle',
+            ],
+            selectedBookingCancellationReasons: [],
+            bookingCancellationReason: '',
             showSiteIdModal: false,
             newSiteId: '',
             selectedPaymentAmount: null,
@@ -992,6 +1078,66 @@ export default {
             );
         },
 
+        handleBookingStatusChange(event) {
+            const status = Number(event.target.value);
+            if (status === BookingStatus.BookingCancelled) {
+                event.target.value = String(
+                    this.currBookingDetails.Booking.Status,
+                );
+                this.selectedBookingCancellationReasons = [];
+                this.bookingCancellationReason = '';
+                this.isBookingCancellationModalOpen = true;
+                return;
+            }
+
+            this.currBookingDetails.Booking.Status = status;
+        },
+
+        toggleBookingCancellationReason(reason, isSelected) {
+            const reasons = this.bookingCancellationReason
+                .split('\n')
+                .filter((line) => line.trim());
+
+            if (isSelected) {
+                if (!reasons.includes(reason)) reasons.push(reason);
+                if (
+                    !this.selectedBookingCancellationReasons.includes(reason)
+                ) {
+                    this.selectedBookingCancellationReasons.push(reason);
+                }
+            } else {
+                this.bookingCancellationReason = reasons
+                    .filter((line) => line !== reason)
+                    .join('\n');
+                this.selectedBookingCancellationReasons =
+                    this.selectedBookingCancellationReasons.filter(
+                        (selectedReason) => selectedReason !== reason,
+                    );
+                return;
+            }
+
+            this.bookingCancellationReason = reasons.join('\n');
+        },
+
+        submitBookingCancellation() {
+            const reason = this.bookingCancellationReason.trim();
+            if (!reason) return;
+
+            const booking = this.currBookingDetails.Booking;
+            const cancellationRemark = `Cancellation reason: ${reason}`;
+            booking.Status = BookingStatus.BookingCancelled;
+            booking.Remark = booking.Remark
+                ? `${booking.Remark}\n${cancellationRemark}`
+                : cancellationRemark;
+            this.closeBookingCancellationModal();
+        },
+
+        closeBookingCancellationModal() {
+            this.isBookingCancellationModalOpen = false;
+            this.selectedBookingCancellationReasons = [];
+            this.bookingCancellationReason = '';
+        },
+
         enableEdit(fieldName) {
             this.editField = fieldName;
         },
@@ -1247,7 +1393,7 @@ export default {
             top: 0;
             right: 0;
 
-            span {
+            > span {
                 margin-left: 12px;
                 cursor: pointer;
             }
@@ -1371,6 +1517,174 @@ export default {
             color: var(--parkspot-red);
         }
     }
+
+    @media only screen and (max-width: 768px) {
+        box-sizing: border-box;
+        margin-bottom: 16px;
+        padding: 16px;
+        width: 100%;
+
+        .card-top {
+            align-items: center;
+            display: flex;
+            gap: 8px;
+            justify-content: space-between;
+
+            .sub-heading {
+                font-size: 16px;
+                line-height: 24px;
+                margin: 0;
+                white-space: nowrap;
+            }
+
+            .action-group {
+                align-items: center;
+                display: flex;
+                flex: 0 0 auto;
+                gap: 8px;
+                position: static;
+
+                > span {
+                    align-items: center;
+                    display: flex;
+                    height: 24px;
+                    justify-content: center;
+                    margin-left: 0;
+                    width: 24px;
+                }
+            }
+        }
+
+        .card-body {
+            gap: 16px;
+        }
+
+        .col-wrapper {
+            column-gap: 12px;
+            display: grid;
+            grid-template-columns: minmax(104px, 40%) minmax(0, 1fr);
+        }
+
+        .field-col,
+        .value-col {
+            min-width: 0;
+            width: auto;
+        }
+
+        .field-col {
+            text-align: left;
+        }
+
+        .field-col p,
+        .value-col p {
+            min-height: 24px;
+            overflow-wrap: anywhere;
+        }
+
+        .value-col {
+            text-align: right;
+
+            p {
+                justify-content: flex-end;
+                text-align: right;
+            }
+
+            .select,
+            .input-field {
+                box-sizing: border-box;
+                display: block;
+                min-width: 0;
+                width: 100%;
+            }
+
+            .select select {
+                max-width: 100%;
+                width: 100%;
+            }
+
+            .input-field {
+                :deep(.field),
+                :deep(.control),
+                :deep(.date-picker) {
+                    max-width: 100%;
+                    width: 100%;
+                }
+            }
+        }
+
+        .site-id-value {
+            justify-content: flex-end;
+            min-width: 0;
+
+            a {
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+        }
+    }
+}
+
+.booking-cancellation-modal {
+    width: 480px;
+    max-width: calc(100vw - 32px);
+
+    .booking-cancellation-body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+
+        p {
+            align-self: flex-start;
+            margin: 0;
+            text-align: left;
+            width: 100%;
+        }
+    }
+
+    .booking-cancellation-reason {
+        align-items: center;
+        cursor: pointer;
+        display: flex;
+        gap: 8px;
+
+        input {
+            accent-color: var(--primary-color);
+        }
+    }
+
+    .booking-cancellation-textarea {
+        box-sizing: border-box;
+        font: inherit;
+        font-size: 16px;
+        min-height: 96px;
+        padding: 8px 12px;
+        resize: vertical;
+        width: 100%;
+    }
+
+    .booking-cancellation-actions {
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .booking-cancellation-cancel-button.button,
+    .booking-cancellation-cancel-button.button:hover {
+        background-color: var(--parkspot-white) !important;
+        border-color: var(--parkspot-red);
+        color: var(--parkspot-red);
+    }
+
+    @media only screen and (max-width: 480px) {
+        width: calc(100vw - 24px);
+
+        .booking-cancellation-body {
+            padding: 20px 16px;
+        }
+
+        .booking-cancellation-actions {
+            flex-wrap: wrap;
+        }
+    }
 }
 
 .site-id-modal {
@@ -1481,6 +1795,89 @@ export default {
 
         .status-label {
             color: orange;
+        }
+    }
+
+    @media only screen and (max-width: 768px) {
+        min-width: 0;
+        width: 100%;
+
+        .table {
+            gap: 16px;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .payment-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .row.header {
+            display: none;
+        }
+
+        .row {
+            border: 1px solid #eeeeee;
+            border-radius: 8px;
+            box-sizing: border-box;
+            display: grid;
+            grid-template-columns: minmax(104px, 40%) minmax(0, 1fr);
+            min-width: 0;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .cell {
+            align-items: center;
+            box-sizing: border-box;
+            display: grid;
+            gap: 8px;
+            grid-column: 1 / -1;
+            grid-template-columns: minmax(104px, 40%) minmax(0, 1fr);
+            min-width: 0;
+            overflow-wrap: anywhere;
+            padding: 8px 12px;
+            text-align: right;
+
+            &::before {
+                content: attr(data-label);
+                font-weight: 600;
+                overflow-wrap: normal;
+                text-align: left;
+            }
+
+            > * {
+                max-width: 100%;
+                min-width: 0;
+            }
+        }
+
+        .update-payment {
+            display: grid;
+        }
+
+        :deep(.select-wrapper),
+        :deep(.select-wrapper select) {
+            box-sizing: border-box;
+            max-width: 100%;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .status-indicator {
+            box-sizing: border-box;
+            max-width: 100%;
+            min-width: 0;
+            padding: 4px 8px;
+            width: max-content;
+        }
+
+        .payment-success,
+        .payment-failed,
+        .payment-pending {
+            min-width: 0;
         }
     }
 }

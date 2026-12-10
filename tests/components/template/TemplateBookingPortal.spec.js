@@ -635,6 +635,45 @@ describe('TemplateBookingPortal.vue', () => {
         expect(agentWrapper.emitted('update-booking-details')).toBeTruthy();
     });
 
+    it('shows the configured cancellation reasons and a reason text box', async () => {
+        wrapper.vm.handleBookingStatusChange({
+            target: { value: String(BookingStatus.BookingCancelled) },
+        });
+        await wrapper.vm.$nextTick();
+
+        expect(
+            wrapper.findAll('.booking-cancellation-reason').map((label) =>
+                label.text(),
+            ),
+        ).toEqual([
+            'VO moved to different location',
+            'Expected short term',
+            'SO purchased vehicle',
+        ]);
+        expect(wrapper.find('.booking-cancellation-textarea').exists()).toBe(
+            true,
+        );
+    });
+
+    it('includes the cancellation reason in the booking update payload', async () => {
+        wrapper.vm.editField = 'Booking Details';
+        wrapper.vm.handleBookingStatusChange({
+            target: { value: String(BookingStatus.BookingCancelled) },
+        });
+        await wrapper.vm.$nextTick();
+
+        await wrapper
+            .find('.booking-cancellation-textarea')
+            .setValue('Customer changed plans');
+        wrapper.vm.submitBookingCancellation();
+        await wrapper.vm.saveField();
+
+        expect(wrapper.emitted('update-booking-details')[0][0]).toMatchObject({
+            Status: BookingStatus.BookingCancelled,
+            Remark: 'Test remark\nCancellation reason: Customer changed plans',
+        });
+    });
+
     it('allows Agent to change status to Cancelled (2) or Schedule Visit (8) even without verified KYC', async () => {
         const { wrapper: agentWrapper } = factory(false, true);
         agentWrapper.vm.editField = 'Booking Details';
