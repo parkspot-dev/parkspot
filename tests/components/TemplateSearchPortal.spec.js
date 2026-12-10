@@ -92,7 +92,37 @@ describe('TemplateSearchPortal.vue', () => {
                     },
                     'AtomIcon': true,
                     'AtomInput': true,
-                    'AtomDatePicker': true,
+                    'AtomTextarea': {
+                        props: ['modelValue', 'placeholder', 'rowNo'],
+                        emits: ['update:modelValue'],
+                        template: `
+                            <textarea
+                                :value="modelValue"
+                                :placeholder="placeholder"
+                                :rows="rowNo"
+                                @input="$emit('update:modelValue', $event.target.value)"
+                            />
+                        `,
+                    },
+                    'VueDatePicker': {
+                        props: {
+                            autoApply: Boolean,
+                            enableTimePicker: Boolean,
+                            format: Function,
+                            modelValue: [Date, Array],
+                            range: [Boolean, Object],
+                            placeholder: String,
+                            teleport: [Boolean, String, Object],
+                        },
+                        template: `
+                            <div
+                                class="vue-date-picker-stub"
+                                :data-range="String(Boolean(range))"
+                                :data-auto-apply="String(autoApply)"
+                                :data-teleport="String(teleport)"
+                            />
+                        `,
+                    },
                     'b-input': {
                         props: [
                             'modelValue',
@@ -114,7 +144,8 @@ describe('TemplateSearchPortal.vue', () => {
                         `,
                     },
                     'b-field': {
-                        template: '<div class="b-field-stub"><slot /></div>',
+                        template:
+                            '<div class="b-field-stub field"><slot /></div>',
                     },
                     'b-select': {
                         props: ['modelValue'],
@@ -149,6 +180,35 @@ describe('TemplateSearchPortal.vue', () => {
                     'SelectInput': true,
                     'FilterDropdown': true,
                     'MobileView': true,
+                    'AtomSelectInput': {
+                        props: ['modelValue', 'list', 'placeholder'],
+                        emits: ['update:modelValue', 'change'],
+                        methods: {
+                            onChange(event) {
+                                const rawValue = event.target.value;
+                                const value = Number.isNaN(Number(rawValue))
+                                    ? rawValue
+                                    : Number(rawValue);
+                                this.$emit('update:modelValue', value);
+                                this.$emit('change', value);
+                            },
+                        },
+                        template: `
+                            <select
+                                :value="modelValue"
+                                @change="onChange"
+                            >
+                                <option value="" disabled>{{ placeholder }}</option>
+                                <option
+                                    v-for="option in list"
+                                    :key="option.id"
+                                    :value="option.id"
+                                >
+                                    {{ option.name }}
+                                </option>
+                            </select>
+                        `,
+                    },
                     'b-modal': {
                         props: ['modelValue'],
                         template:
@@ -640,6 +700,52 @@ describe('TemplateSearchPortal.vue', () => {
         expect(wrapper.vm.formatDate(new Date(2024, 0, 5, 12), 'D/MM')).toBe(
             '5/01',
         );
+    });
+
+    it('places a range date picker with the other filters', () => {
+        const dateFilter = wrapper.find(
+            '.filters-group .updated-date-filter .vue-date-picker-stub',
+        );
+
+        expect(dateFilter.exists()).toBe(true);
+        expect(dateFilter.attributes('data-range')).toBe('true');
+        expect(dateFilter.attributes('data-auto-apply')).toBe('true');
+    });
+
+    it('teleports the table row date picker outside the table overflow', () => {
+        const datePicker = wrapper.find(
+            '.status-column .vue-date-picker-stub',
+        );
+
+        expect(datePicker.exists()).toBe(true);
+        expect(datePicker.attributes('data-teleport')).toBe('true');
+    });
+
+    it('filters requests inclusively by UpdatedAt date range and clears it', () => {
+        const testRequests = [
+            { ID: 1, UpdatedAt: '2024-01-01T12:00:00Z' },
+            { ID: 2, UpdatedAt: '2024-01-05T12:00:00Z' },
+            { ID: 3, UpdatedAt: '2024-01-06T12:00:00Z' },
+        ];
+        store.state.searchPortal.filteredParkingRequests = testRequests;
+
+        wrapper.vm.handleUpdatedAtFilter([
+            new Date('2024-01-01T12:00:00.000Z'),
+            new Date('2024-01-05T12:00:00.000Z'),
+        ]);
+
+        expect(wrapper.vm.filters.UpdatedAt).toEqual([
+            '2024-01-01',
+            '2024-01-05',
+        ]);
+        expect(
+            wrapper.vm.filteredParkingRequestsByDate.map((request) => request.ID),
+        ).toEqual([1, 2]);
+
+        wrapper.vm.handleUpdatedAtFilter(null);
+
+        expect(wrapper.vm.filters.UpdatedAt).toBeNull();
+        expect(wrapper.vm.filteredParkingRequestsByDate).toEqual(testRequests);
     });
 
     it('getLatLng returns lat,lng string', () => {
