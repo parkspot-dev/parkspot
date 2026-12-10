@@ -549,7 +549,10 @@
                         <strong> Refund </strong>
                     </div>
                 </div>
-                <div v-if="currBookingDetails?.Booking.Payments">
+                <div
+                    v-if="currBookingDetails?.Booking.Payments"
+                    class="payment-rows"
+                >
                     <div
                         v-for="payment in currBookingDetails?.Booking.Payments"
                         :key="payment.PaymentID"
@@ -804,8 +807,9 @@ export default {
             refundDialogVisible: false,
             isBookingCancellationModalOpen: false,
             bookingCancellationReasonOptions: [
-                'User is not responding',
-                'Wrong booking',
+                'VO moved to different location',
+                'Expected short term',
+                'SO purchased vehicle',
             ],
             selectedBookingCancellationReasons: [],
             bookingCancellationReason: '',
@@ -1567,6 +1571,10 @@ export default {
             width: auto;
         }
 
+        .field-col {
+            text-align: left;
+        }
+
         .field-col p,
         .value-col p {
             min-height: 24px;
@@ -1574,6 +1582,13 @@ export default {
         }
 
         .value-col {
+            text-align: right;
+
+            p {
+                justify-content: flex-end;
+                text-align: right;
+            }
+
             .select,
             .input-field {
                 box-sizing: border-box;
@@ -1598,6 +1613,7 @@ export default {
         }
 
         .site-id-value {
+            justify-content: flex-end;
             min-width: 0;
 
             a {
@@ -1792,6 +1808,12 @@ export default {
             width: 100%;
         }
 
+        .payment-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
         .row.header {
             display: none;
         }
@@ -1817,11 +1839,13 @@ export default {
             min-width: 0;
             overflow-wrap: anywhere;
             padding: 8px 12px;
+            text-align: right;
 
             &::before {
                 content: attr(data-label);
                 font-weight: 600;
                 overflow-wrap: normal;
+                text-align: left;
             }
 
             > * {
