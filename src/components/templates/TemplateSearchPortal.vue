@@ -339,8 +339,8 @@
                                 {{ statusList[props.row.Status].name }}
                             </span>
                             <AtomSelectInput
-                                :key="props.row.ID"
-                                v-model="props.row.Status"
+                                :key="`${props.row.ID}-${isArchiveModalOpen}`"
+                                :model-value="props.row.Status"
                                 :list="statusList"
                                 :size="'is-small'"
                                 class="column-width"
@@ -423,6 +423,7 @@
                     v-if="!isEmpty"
                     :parking-requests="filteredParkingRequests"
                     :is-empty="isEmpty"
+                    :is-archive-modal-open="isArchiveModalOpen"
                     :is-admin="isAdmin"
                     :is-assign-disabled="isAssignDisabled"
                     :new-comment-map="newCommentMap"
@@ -514,6 +515,61 @@
             </button>
         </div>
     </div>
+
+    <b-modal
+        v-model="isArchiveModalOpen"
+        has-modal-card
+        trap-focus
+        :destroy-on-hide="false"
+    >
+        <div class="modal-card archive-modal-card">
+            <header class="modal-card-head">
+                <p class="modal-card-title">
+                    Archive request: {{ selectedArchiveRow?.Name }}
+                </p>
+            </header>
+            <section class="modal-card-body archive-modal-body">
+                <p>Reason:</p>
+                <label
+                    v-for="reason in archiveReasonOptions"
+                    :key="reason"
+                    class="archive-reason-option"
+                >
+                    <input
+                        type="checkbox"
+                        :checked="selectedArchiveReasons.includes(reason)"
+                        @change="
+                            toggleArchiveReason(reason, $event.target.checked)
+                        "
+                    />
+                    <span>{{ reason }}</span>
+                </label>
+                <AtomTextarea
+                    v-model="archiveReason"
+                    :row-no="4"
+                    :size="'is-small'"
+                    :placeholder="'Enter archive reason...'"
+                    class="archive-reason-textarea"
+                />
+            </section>
+            <footer class="modal-card-foot archive-modal-foot">
+                <AtomButton
+                    outlined
+                    type="is-danger"
+                    class="archive-cancel-button"
+                    @btn-click="closeArchiveModal"
+                >
+                    Cancel
+                </AtomButton>
+                <AtomButton
+                    :disabled="!archiveReason.trim()"
+                    @btn-click="submitArchive"
+                >
+                    Submit
+                </AtomButton>
+            </footer>
+        </div>
+    </b-modal>
 </template>
 
 <script>
@@ -599,6 +655,16 @@ export default {
             },
             oldComments: '',
             isOpen: false,
+            // Controls whether the archive reason modal is displayed.
+            isArchiveModalOpen: false,
+            selectedArchiveRow: null,
+            archiveReason: '',
+            selectedArchiveReasons: [],
+            archiveReasonOptions: [
+                'User is not responding',
+                'User has found a parking spot',
+                'Request is a duplicate',
+            ],
             selectedRow: {},
             newComment: '',
             defaultStatus: '',
@@ -795,11 +861,8 @@ export default {
             }
 
             newComment = `${oldComment}\n${newComment}`;
-            const date = new Date();
-            const dd = date.getDate();
-            let mm = date.getMonth() + 1;
-            if (mm < 10) mm = '0' + mm;
-            row.Comments = `${newComment} [${dd}/${mm}]`;
+            const commentDate = this.formatDate(new Date(), 'D/MM');
+            row.Comments = `${newComment} [${commentDate}]`;
             this.$emit('updateRequest', row);
             // Reset stored old comment
             this.oldComments = row.Comments;
@@ -817,8 +880,64 @@ export default {
                 );
                 status = foundStatus.id;
             }
+
+            if (status === ParkingRequestStatus.RequestArchive) {
+                this.isOpen = false;
+                this.selectedArchiveRow = spotData;
+                this.archiveReason = '';
+                this.selectedArchiveReasons = [];
+                this.isArchiveModalOpen = true;
+                return;
+            }
+
             spotData['Status'] = status;
             this.$emit('updateRequest', spotData);
+        },
+
+        toggleArchiveReason(reason, isSelected) {
+            const reasons = this.archiveReason
+                .split('\n')
+                .filter((line) => line.trim());
+
+            if (isSelected) {
+                if (!reasons.includes(reason)) reasons.push(reason);
+                if (!this.selectedArchiveReasons.includes(reason)) {
+                    this.selectedArchiveReasons.push(reason);
+                }
+            } else {
+                this.archiveReason = reasons
+                    .filter((line) => line !== reason)
+                    .join('\n');
+                this.selectedArchiveReasons =
+                    this.selectedArchiveReasons.filter(
+                        (selectedReason) => selectedReason !== reason,
+                    );
+                return;
+            }
+
+            this.archiveReason = reasons.join('\n');
+        },
+
+        submitArchive() {
+            const reason = this.archiveReason.trim();
+            if (!reason || !this.selectedArchiveRow) return;
+
+            const row = this.selectedArchiveRow;
+            const commentDate = this.formatDate(new Date(), 'D/MM');
+            const archiveComment = `archive reason : ${reason} [${commentDate}]`;
+            row.Comments = row.Comments
+                ? `${row.Comments}\n${archiveComment}`
+                : archiveComment;
+            row.Status = ParkingRequestStatus.RequestArchive;
+            this.$emit('updateRequest', row);
+            this.closeArchiveModal();
+        },
+
+        closeArchiveModal() {
+            this.isArchiveModalOpen = false;
+            this.selectedArchiveRow = null;
+            this.archiveReason = '';
+            this.selectedArchiveReasons = [];
         },
 
         updateLatLng(spotData, latlng) {
@@ -862,9 +981,9 @@ export default {
         },
 
         // formatDate to formate the date in 'YYYY-MM-DD' ex: "2024-08-12"
-        formatDate(date) {
+        formatDate(date, format = 'YYYY-MM-DD') {
             if (!date) return '';
-            return moment(date).format('YYYY-MM-DD');
+            return moment(date).format(format);
         },
 
         handleExpiringRequests() {
@@ -1172,6 +1291,48 @@ $portal-font-size: 13px;
             text-decoration: underline;
         }
     }
+}
+
+.archive-modal-card {
+    max-width: calc(100vw - 32px);
+    width: 480px;
+}
+
+.archive-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.archive-modal-body > p {
+    margin: 0;
+}
+
+.archive-reason-option {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    gap: 8px;
+}
+
+.archive-reason-option input {
+    accent-color: var(--primary-color);
+}
+
+.archive-reason-textarea {
+    width: 100%;
+}
+
+.archive-modal-foot {
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.archive-modal-foot .archive-cancel-button.button,
+.archive-modal-foot .archive-cancel-button.button:hover {
+    background-color: var(--parkspot-white) !important;
+    border-color: var(--parkspot-red);
+    color: var(--parkspot-red);
 }
 
 .error {
