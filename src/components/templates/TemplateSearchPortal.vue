@@ -537,14 +537,13 @@
         <div class="modal-card archive-modal-card">
             <header class="modal-card-head">
                 <p class="modal-card-title">
-                    {{ archiveActionLabel }} request:
-                    {{ selectedArchiveRow?.Name }}
+                    Archive request: {{ selectedArchiveRow?.Name }}
                 </p>
             </header>
             <section class="modal-card-body archive-modal-body">
                 <p>Reason:</p>
                 <label
-                    v-for="reason in currentReasonOptions"
+                    v-for="reason in archiveReasonOptions"
                     :key="reason"
                     class="archive-reason-option"
                 >
@@ -561,7 +560,7 @@
                     v-model="archiveReason"
                     :row-no="4"
                     :size="'is-small'"
-                    :placeholder="`Enter ${archiveActionLabel.toLowerCase()} reason...`"
+                    :placeholder="'Enter archive reason...'"
                     class="archive-reason-textarea"
                 />
             </section>
@@ -670,18 +669,12 @@ export default {
             // Controls whether the archive reason modal is displayed.
             isArchiveModalOpen: false,
             selectedArchiveRow: null,
-            selectedRequestStatus: null,
-            archiveActionLabel: 'Archive',
             archiveReason: '',
             selectedArchiveReasons: [],
             archiveReasonOptions: [
                 'User is not responding',
                 'User has found a parking spot',
                 'Request is a duplicate',
-            ],
-            spotDeniedReasonOptions: [
-                'Rate issue',
-                'Distance issue',
             ],
             selectedRow: {},
             newComment: '',
@@ -919,17 +912,9 @@ export default {
                 status = foundStatus.id;
             }
 
-            if (
-                status === ParkingRequestStatus.RequestArchive ||
-                status === ParkingRequestStatus.RequestSpotDenied
-            ) {
+            if (status === ParkingRequestStatus.RequestArchive) {
                 this.isOpen = false;
                 this.selectedArchiveRow = spotData;
-                this.selectedRequestStatus = status;
-                this.archiveActionLabel =
-                    status === ParkingRequestStatus.RequestSpotDenied
-                        ? 'Spot Denied'
-                        : 'Archive';
                 this.archiveReason = '';
                 this.selectedArchiveReasons = [];
                 this.isArchiveModalOpen = true;
@@ -970,16 +955,11 @@ export default {
 
             const row = this.selectedArchiveRow;
             const commentDate = this.formatDate(new Date(), 'D/MM');
-            const reasonLabel =
-                this.selectedRequestStatus ===
-                ParkingRequestStatus.RequestSpotDenied
-                    ? 'spot denied reason'
-                    : 'archive reason';
-            const archiveComment = `${reasonLabel} : ${reason} [${commentDate}]`;
+            const archiveComment = `archive reason : ${reason} [${commentDate}]`;
             row.Comments = row.Comments
                 ? `${row.Comments}\n${archiveComment}`
                 : archiveComment;
-            row.Status = this.selectedRequestStatus;
+            row.Status = ParkingRequestStatus.RequestArchive;
             this.$emit('updateRequest', row);
             this.closeArchiveModal();
         },
@@ -987,8 +967,6 @@ export default {
         closeArchiveModal() {
             this.isArchiveModalOpen = false;
             this.selectedArchiveRow = null;
-            this.selectedRequestStatus = null;
-            this.archiveActionLabel = 'Archive';
             this.archiveReason = '';
             this.selectedArchiveReasons = [];
         },
@@ -1063,8 +1041,21 @@ export default {
             this.updatedDateRange = dateRange;
             this.filters.UpdatedAt =
                 Array.isArray(dateRange) && dateRange.length === 2
-                ? dateRange.map((date) => this.formatDate(date))
-                : null;
+                    ? dateRange.map((date) => this.formatDate(date))
+                    : null;
+
+            const url = new URL(window.location.href);
+            if (this.filters.UpdatedAt) {
+                url.searchParams.set(
+                    'updatedAtStart',
+                    this.filters.UpdatedAt[0],
+                );
+                url.searchParams.set('updatedAtEnd', this.filters.UpdatedAt[1]);
+            } else {
+                url.searchParams.delete('updatedAtStart');
+                url.searchParams.delete('updatedAtEnd');
+            }
+            window.history.pushState({}, '', url.toString());
         },
 
         handleExpiringRequests() {

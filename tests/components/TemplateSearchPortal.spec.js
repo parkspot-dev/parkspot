@@ -92,37 +92,7 @@ describe('TemplateSearchPortal.vue', () => {
                     },
                     'AtomIcon': true,
                     'AtomInput': true,
-                    'AtomTextarea': {
-                        props: ['modelValue', 'placeholder', 'rowNo'],
-                        emits: ['update:modelValue'],
-                        template: `
-                            <textarea
-                                :value="modelValue"
-                                :placeholder="placeholder"
-                                :rows="rowNo"
-                                @input="$emit('update:modelValue', $event.target.value)"
-                            />
-                        `,
-                    },
-                    'VueDatePicker': {
-                        props: {
-                            autoApply: Boolean,
-                            enableTimePicker: Boolean,
-                            format: Function,
-                            modelValue: [Date, Array],
-                            range: [Boolean, Object],
-                            placeholder: String,
-                            teleport: [Boolean, String, Object],
-                        },
-                        template: `
-                            <div
-                                class="vue-date-picker-stub"
-                                :data-range="String(Boolean(range))"
-                                :data-auto-apply="String(autoApply)"
-                                :data-teleport="String(teleport)"
-                            />
-                        `,
-                    },
+                    'AtomDatePicker': true,
                     'b-input': {
                         props: [
                             'modelValue',
@@ -144,8 +114,7 @@ describe('TemplateSearchPortal.vue', () => {
                         `,
                     },
                     'b-field': {
-                        template:
-                            '<div class="b-field-stub field"><slot /></div>',
+                        template: '<div class="b-field-stub"><slot /></div>',
                     },
                     'b-select': {
                         props: ['modelValue'],
@@ -180,35 +149,6 @@ describe('TemplateSearchPortal.vue', () => {
                     'SelectInput': true,
                     'FilterDropdown': true,
                     'MobileView': true,
-                    'AtomSelectInput': {
-                        props: ['modelValue', 'list', 'placeholder'],
-                        emits: ['update:modelValue', 'change'],
-                        methods: {
-                            onChange(event) {
-                                const rawValue = event.target.value;
-                                const value = Number.isNaN(Number(rawValue))
-                                    ? rawValue
-                                    : Number(rawValue);
-                                this.$emit('update:modelValue', value);
-                                this.$emit('change', value);
-                            },
-                        },
-                        template: `
-                            <select
-                                :value="modelValue"
-                                @change="onChange"
-                            >
-                                <option value="" disabled>{{ placeholder }}</option>
-                                <option
-                                    v-for="option in list"
-                                    :key="option.id"
-                                    :value="option.id"
-                                >
-                                    {{ option.name }}
-                                </option>
-                            </select>
-                        `,
-                    },
                     'b-modal': {
                         props: ['modelValue'],
                         template:
@@ -479,30 +419,6 @@ describe('TemplateSearchPortal.vue', () => {
             );
         });
 
-        it('renders only the Spot Denied reasons in the Spot Denied modal', async () => {
-            const row = { ID: 17, Name: 'Ravi', Status: 1, Comments: '' };
-            await wrapper.vm.onStatusUpdate(row, 'SpotDenied');
-
-            const reasonOptions = wrapper
-                .findAll('.archive-reason-option')
-                .map((option) => option.text().trim());
-
-            expect(wrapper.find('.modal-card-title').text()).toBe(
-                'Spot Denied request: Ravi',
-            );
-            expect(reasonOptions).toEqual(['Rate issue', 'Distance issue']);
-            expect(wrapper.text()).not.toContain('User is not responding');
-            expect(wrapper.text()).not.toContain(
-                'User has found a parking spot',
-            );
-            expect(wrapper.text()).not.toContain('Request is a duplicate');
-            expect(
-                wrapper
-                    .find('textarea[placeholder="Enter spot denied reason..."]')
-                    .exists(),
-            ).toBe(true);
-        });
-
         it('submits the archive status and a dated archive reason comment', async () => {
             const row = { ID: 13, Status: 2, Comments: 'Previous note' };
             await wrapper.vm.onStatusUpdate(row, 6);
@@ -526,27 +442,6 @@ describe('TemplateSearchPortal.vue', () => {
             );
             expect(wrapper.vm.isArchiveModalOpen).toBe(false);
             expect(wrapper.vm.archiveReason).toBe('');
-        });
-
-        it('submits Spot Denied status and a dated Spot Denied reason comment', async () => {
-            const row = { ID: 18, Status: 2, Comments: 'Previous note' };
-            await wrapper.vm.onStatusUpdate(row, 'SpotDenied');
-
-            const rateIssue = wrapper
-                .findAll('.archive-reason-option input[type="checkbox"]')[0];
-            await rateIssue.setValue(true);
-
-            const submitButton = wrapper
-                .findAll('.archive-modal-foot button')
-                .find((button) => button.text() === 'Submit');
-            await submitButton.trigger('click');
-
-            expect(row.Status).toBe(ParkingRequestStatus.RequestSpotDenied);
-            expect(row.Comments).toBe(
-                'Previous note\nspot denied reason : Rate issue [5/03]',
-            );
-            expect(wrapper.emitted('updateRequest').at(-1)[0]).toEqual(row);
-            expect(wrapper.vm.isArchiveModalOpen).toBe(false);
         });
 
         it('does not submit an empty reason', async () => {
@@ -739,12 +634,21 @@ describe('TemplateSearchPortal.vue', () => {
             '2024-01-05',
         ]);
         expect(
+            new URLSearchParams(window.location.search).get('updatedAtStart'),
+        ).toBe('2024-01-01');
+        expect(
+            new URLSearchParams(window.location.search).get('updatedAtEnd'),
+        ).toBe('2024-01-05');
+        expect(
             wrapper.vm.filteredParkingRequestsByDate.map((request) => request.ID),
         ).toEqual([1, 2]);
 
         wrapper.vm.handleUpdatedAtFilter(null);
 
         expect(wrapper.vm.filters.UpdatedAt).toBeNull();
+        const searchParams = new URLSearchParams(window.location.search);
+        expect(searchParams.has('updatedAtStart')).toBe(false);
+        expect(searchParams.has('updatedAtEnd')).toBe(false);
         expect(wrapper.vm.filteredParkingRequestsByDate).toEqual(testRequests);
     });
 
