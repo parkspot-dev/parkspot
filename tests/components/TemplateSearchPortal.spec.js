@@ -433,12 +433,21 @@ describe('TemplateSearchPortal.vue', () => {
             '2024-01-05',
         ]);
         expect(
+            new URLSearchParams(window.location.search).get('updatedAtStart'),
+        ).toBe('2024-01-01');
+        expect(
+            new URLSearchParams(window.location.search).get('updatedAtEnd'),
+        ).toBe('2024-01-05');
+        expect(
             wrapper.vm.filteredParkingRequestsByDate.map((request) => request.ID),
         ).toEqual([1, 2]);
 
         wrapper.vm.handleUpdatedAtFilter(null);
 
         expect(wrapper.vm.filters.UpdatedAt).toBeNull();
+        const searchParams = new URLSearchParams(window.location.search);
+        expect(searchParams.has('updatedAtStart')).toBe(false);
+        expect(searchParams.has('updatedAtEnd')).toBe(false);
         expect(wrapper.vm.filteredParkingRequestsByDate).toEqual(testRequests);
     });
 

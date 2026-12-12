@@ -916,8 +916,21 @@ export default {
             this.updatedDateRange = dateRange;
             this.filters.UpdatedAt =
                 Array.isArray(dateRange) && dateRange.length === 2
-                ? dateRange.map((date) => this.formatDate(date))
-                : null;
+                    ? dateRange.map((date) => this.formatDate(date))
+                    : null;
+
+            const url = new URL(window.location.href);
+            if (this.filters.UpdatedAt) {
+                url.searchParams.set(
+                    'updatedAtStart',
+                    this.filters.UpdatedAt[0],
+                );
+                url.searchParams.set('updatedAtEnd', this.filters.UpdatedAt[1]);
+            } else {
+                url.searchParams.delete('updatedAtStart');
+                url.searchParams.delete('updatedAtEnd');
+            }
+            window.history.pushState({}, '', url.toString());
         },
 
         handleExpiringRequests() {
