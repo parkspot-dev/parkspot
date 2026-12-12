@@ -234,4 +234,30 @@ describe('PageSearchPortal.vue', () => {
             value: originalLocation,
         });
     });
+
+    it('sends an archive reason update through the production comments endpoint', async () => {
+        const request = {
+            ID: 17,
+            Status: 6,
+            Comments: 'archive reason : User is not responding [5/03]',
+        };
+        const toast = vi.fn();
+        mayaClient.patch.mockResolvedValue({});
+        wrapper = mountPage(store, {
+            $buefy: {
+                dialog: { alert: vi.fn() },
+                toast: { open: toast },
+            },
+        });
+
+        await wrapper.vm.updateRequest(request);
+
+        expect(mayaClient.patch).toHaveBeenCalledWith(
+            '/owner/request-comments',
+            request,
+        );
+        expect(toast).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'is-success' }),
+        );
+    });
 });
