@@ -339,7 +339,7 @@
                                 {{ statusList[props.row.Status].name }}
                             </span>
                             <AtomSelectInput
-                                :key="`${props.row.ID}-${isArchiveModalOpen}`"
+                                :key="`${props.row.ID}-${isReasonModalOpen}`"
                                 :model-value="props.row.Status"
                                 :list="statusList"
                                 :size="'is-small'"
@@ -423,7 +423,7 @@
                     v-if="!isEmpty"
                     :parking-requests="filteredParkingRequests"
                     :is-empty="isEmpty"
-                    :is-archive-modal-open="isArchiveModalOpen"
+                    :is-reason-modal-open="isReasonModalOpen"
                     :is-admin="isAdmin"
                     :is-assign-disabled="isAssignDisabled"
                     :new-comment-map="newCommentMap"
@@ -517,7 +517,7 @@
     </div>
 
     <b-modal
-        v-model="isArchiveModalOpen"
+        v-model="isReasonModalOpen"
         has-modal-card
         trap-focus
         :destroy-on-hide="false"
@@ -558,7 +558,7 @@
                     outlined
                     type="is-danger"
                     class="archive-cancel-button"
-                    @btn-click="closeArchiveModal"
+                    @btn-click="closeReasonModal"
                 >
                     Cancel
                 </AtomButton>
@@ -656,8 +656,8 @@ export default {
             },
             oldComments: '',
             isOpen: false,
-            // Controls whether the archive reason modal is displayed.
-            isArchiveModalOpen: false,
+            // Controls whether the request reason modal is displayed.
+            isReasonModalOpen: false,
             selectedArchiveRow: null,
             selectedRequestStatus: null,
             archiveActionLabel: 'Archive',
@@ -907,7 +907,7 @@ export default {
                         : 'Archive';
                 this.archiveReason = '';
                 this.selectedArchiveReasons = [];
-                this.isArchiveModalOpen = true;
+                this.isReasonModalOpen = true;
                 return;
             }
 
@@ -956,11 +956,11 @@ export default {
                 : archiveComment;
             row.Status = this.selectedRequestStatus;
             this.$emit('updateRequest', row);
-            this.closeArchiveModal();
+            this.closeReasonModal();
         },
 
-        closeArchiveModal() {
-            this.isArchiveModalOpen = false;
+        closeReasonModal() {
+            this.isReasonModalOpen = false;
             this.selectedArchiveRow = null;
             this.selectedRequestStatus = null;
             this.archiveActionLabel = 'Archive';
