@@ -223,11 +223,11 @@ describe('MobileView.vue', () => {
         expect(row.Status).toBe(1);
         expect(wrapper.emitted('status-update')).toEqual([[row, 6]]);
 
-        await wrapper.setProps({ isArchiveModalOpen: true });
+        await wrapper.setProps({ isReasonModalOpen: true });
         const selectWhileOpen = wrapper.findComponent(AtomSelectInput);
         expect(selectWhileOpen.vm.$.uid).not.toBe(initialSelect.vm.$.uid);
 
-        await wrapper.setProps({ isArchiveModalOpen: false });
+        await wrapper.setProps({ isReasonModalOpen: false });
         const resetSelect = wrapper.findComponent(AtomSelectInput);
         expect(resetSelect.vm.$.uid).not.toBe(selectWhileOpen.vm.$.uid);
         expect(resetSelect.find('select').element.value).toBe('1');

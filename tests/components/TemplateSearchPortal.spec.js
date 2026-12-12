@@ -336,7 +336,7 @@ describe('TemplateSearchPortal.vue', () => {
         expect(initialSelect).toBeTruthy();
 
         await initialSelect.find('select').setValue('6');
-        expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+        expect(wrapper.vm.isReasonModalOpen).toBe(true);
         expect(wrapper.emitted('updateRequest')).toBeFalsy();
 
         const cancelButton = wrapper
@@ -344,12 +344,12 @@ describe('TemplateSearchPortal.vue', () => {
             .find((button) => button.text() === 'Cancel');
         await cancelButton.trigger('click');
 
-        expect(wrapper.vm.isArchiveModalOpen).toBe(false);
+        expect(wrapper.vm.isReasonModalOpen).toBe(false);
         const resetSelect = getStatusSelect();
         expect(resetSelect.find('select').element.value).toBe('1');
 
         await resetSelect.find('select').setValue('6');
-        expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+        expect(wrapper.vm.isReasonModalOpen).toBe(true);
         expect(wrapper.emitted('updateRequest')).toBeFalsy();
     });
 
@@ -368,7 +368,7 @@ describe('TemplateSearchPortal.vue', () => {
 
             await wrapper.vm.onStatusUpdate(row, 6);
 
-            expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+            expect(wrapper.vm.isReasonModalOpen).toBe(true);
             expect(wrapper.vm.selectedArchiveRow).toMatchObject(row);
             expect(row.Status).toBe(2);
             expect(wrapper.emitted('updateRequest')).toBeFalsy();
@@ -464,7 +464,7 @@ describe('TemplateSearchPortal.vue', () => {
             expect(wrapper.emitted('updateRequest').at(-1)[0]).toBe(
                 selectedRow,
             );
-            expect(wrapper.vm.isArchiveModalOpen).toBe(false);
+            expect(wrapper.vm.isReasonModalOpen).toBe(false);
             expect(wrapper.vm.archiveReason).toBe('');
         });
 
@@ -486,7 +486,7 @@ describe('TemplateSearchPortal.vue', () => {
                 'Previous note\nspot denied reason : Rate issue [5/03]',
             );
             expect(wrapper.emitted('updateRequest').at(-1)[0]).toEqual(row);
-            expect(wrapper.vm.isArchiveModalOpen).toBe(false);
+            expect(wrapper.vm.isReasonModalOpen).toBe(false);
         });
 
         it('does not submit an empty reason', async () => {
@@ -503,7 +503,7 @@ describe('TemplateSearchPortal.vue', () => {
             });
             expect(submitButton.attributes('disabled')).toBeDefined();
             expect(wrapper.emitted('updateRequest')).toBeFalsy();
-            expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+            expect(wrapper.vm.isReasonModalOpen).toBe(true);
         });
 
         it('cancel closes the archive popup without updating the request', async () => {
@@ -519,7 +519,7 @@ describe('TemplateSearchPortal.vue', () => {
             expect(row.Status).toBe(2);
             expect(row.Comments).toBe('');
             expect(wrapper.emitted('updateRequest')).toBeFalsy();
-            expect(wrapper.vm.isArchiveModalOpen).toBe(false);
+            expect(wrapper.vm.isReasonModalOpen).toBe(false);
             expect(wrapper.vm.selectedArchiveRow).toBeNull();
             expect(wrapper.vm.selectedArchiveReasons).toEqual([]);
         });

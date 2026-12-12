@@ -114,7 +114,7 @@
                     <div class="status-section">
                         <p><b>Status:</b> {{ statusList[row.Status].name }}</p>
                         <AtomSelectInput
-                            :key="`${row.ID}-${isArchiveModalOpen}`"
+                            :key="`${row.ID}-${isReasonModalOpen}`"
                             :model-value="row.Status"
                             :list="statusList"
                             size="is-small"
@@ -186,7 +186,7 @@ export default {
     props: {
         parkingRequests: { type: Array, required: true },
         isEmpty: { type: Boolean, required: true },
-        isArchiveModalOpen: { type: Boolean, default: false },
+        isReasonModalOpen: { type: Boolean, default: false },
         isAdmin: { type: Boolean, default: false },
         isAssignDisabled: { type: Boolean, default: false },
         newCommentMap: { type: Object, required: true },
