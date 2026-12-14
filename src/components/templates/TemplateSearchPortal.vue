@@ -690,6 +690,8 @@ export default {
                 AGENT: 'agent',
                 STATUS: 'status',
                 IS_EXPIRING: 'isExpiring',
+                UPDATED_AT_START: 'updatedAtStart',
+                UPDATED_AT_END: 'updatedAtEnd',
             },
         };
     },
@@ -777,11 +779,12 @@ export default {
                 const statusRow = this.statusList.find(
                     (item) => item.id === statusId,
                 );
-                this.filters.Status = statusRow.name;
                 if (statusRow) {
+                    this.filters.Status = statusRow.name;
                     this.extractRequestsByStatus(statusRow.id);
                 }
             }
+            this.syncUpdatedAtFromRoute();
         },
     },
     mounted() {
@@ -794,6 +797,7 @@ export default {
         if (this.parkingRequests && this.parkingRequests.length > 0) {
             this.updateSummary(this.parkingRequests);
         }
+        this.syncUpdatedAtFromRoute();
 
         if (typeof window !== 'undefined') {
             this.windowWidth = window.innerWidth;
@@ -1037,23 +1041,56 @@ export default {
             return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
         },
 
+        syncUpdatedAtFromRoute() {
+            const startParam =
+                this.$route?.query?.[this.QUERY_PARAMS.UPDATED_AT_START];
+            const endParam =
+                this.$route?.query?.[this.QUERY_PARAMS.UPDATED_AT_END];
+
+            if (!startParam || !endParam) return;
+
+            const startDate = moment(startParam, 'YYYY-MM-DD', true);
+            const endDate = moment(endParam, 'YYYY-MM-DD', true);
+            if (
+                startDate.isValid() &&
+                endDate.isValid() &&
+                startDate.isSameOrBefore(endDate)
+            ) {
+                this.updatedDateRange = [
+                    startDate.toDate(),
+                    endDate.toDate(),
+                ];
+                this.filters.UpdatedAt = [
+                    this.formatDate(startDate),
+                    this.formatDate(endDate),
+                ];
+            }
+        },
+
         handleUpdatedAtFilter(dateRange) {
-            this.updatedDateRange = dateRange;
-            this.filters.UpdatedAt =
-                Array.isArray(dateRange) && dateRange.length === 2
-                    ? dateRange.map((date) => this.formatDate(date))
-                    : null;
+            const hasDateRange =
+                Array.isArray(dateRange) &&
+                dateRange.length === 2 &&
+                dateRange[0] &&
+                dateRange[1];
+            this.updatedDateRange = hasDateRange ? dateRange : null;
+            this.filters.UpdatedAt = hasDateRange
+                ? dateRange.map((date) => this.formatDate(date))
+                : null;
 
             const url = new URL(window.location.href);
             if (this.filters.UpdatedAt) {
                 url.searchParams.set(
-                    'updatedAtStart',
+                    this.QUERY_PARAMS.UPDATED_AT_START,
                     this.filters.UpdatedAt[0],
                 );
-                url.searchParams.set('updatedAtEnd', this.filters.UpdatedAt[1]);
+                url.searchParams.set(
+                    this.QUERY_PARAMS.UPDATED_AT_END,
+                    this.filters.UpdatedAt[1],
+                );
             } else {
-                url.searchParams.delete('updatedAtStart');
-                url.searchParams.delete('updatedAtEnd');
+                url.searchParams.delete(this.QUERY_PARAMS.UPDATED_AT_START);
+                url.searchParams.delete(this.QUERY_PARAMS.UPDATED_AT_END);
             }
             window.history.pushState({}, '', url.toString());
         },

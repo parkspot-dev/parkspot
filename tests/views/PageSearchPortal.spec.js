@@ -145,6 +145,33 @@ describe('PageSearchPortal.vue', () => {
         expect(push).toHaveBeenCalled();
     });
 
+    it('preserves existing filter params when adding default tab in created', () => {
+        const push = vi.fn();
+        wrapper = mountPage(store, {
+            $router: { push },
+            $route: {
+                path: '/internal/search-portal',
+                fullPath:
+                    '/internal/search-portal?updatedAtStart=2026-12-01&updatedAtEnd=2026-12-05&agent=dev',
+                query: {
+                    updatedAtStart: '2026-12-01',
+                    updatedAtEnd: '2026-12-05',
+                    agent: 'dev',
+                },
+            },
+        });
+
+        expect(push).toHaveBeenCalledWith({
+            path: '/internal/search-portal',
+            query: {
+                updatedAtStart: '2026-12-01',
+                updatedAtEnd: '2026-12-05',
+                agent: 'dev',
+                tab: 'parking-request',
+            },
+        });
+    });
+
     it('shows alert for invalid mobile number', () => {
         const alert = vi.fn();
         wrapper = mountPage(store, {

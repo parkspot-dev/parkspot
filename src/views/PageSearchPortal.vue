@@ -140,8 +140,11 @@ export default {
         } else {
             this.updateActiveTab(0);
             this.$router.push({
-                path: this.$route.fullPath,
-                query: { tab: getActiveTabStatusLabel(this.activeTab) },
+                path: this.$route.path,
+                query: {
+                    ...this.$route.query,
+                    tab: getActiveTabStatusLabel(this.activeTab),
+                },
             });
         }
     },
