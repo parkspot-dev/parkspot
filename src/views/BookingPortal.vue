@@ -151,5 +151,15 @@ export default {
     padding: 16px;
     text-align: center;
     background: #f5f5fb;
+    max-width: 100%;
+    overflow-x: hidden;
+
+    @media only screen and (max-width: 768px) {
+        padding: 12px 8px;
+    }
+}
+
+.search-control {
+    margin-bottom: 12px;
 }
 </style>
