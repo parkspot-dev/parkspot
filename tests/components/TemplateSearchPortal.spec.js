@@ -340,7 +340,7 @@ describe('TemplateSearchPortal.vue', () => {
         expect(wrapper.emitted('updateRequest')).toBeFalsy();
 
         const cancelButton = wrapper
-            .findAll('.archive-modal-foot button')
+            .findAll('.reason-modal-foot button')
             .find((button) => button.text() === 'Cancel');
         await cancelButton.trigger('click');
 
@@ -369,7 +369,7 @@ describe('TemplateSearchPortal.vue', () => {
             await wrapper.vm.onStatusUpdate(row, 6);
 
             expect(wrapper.vm.isReasonModalOpen).toBe(true);
-            expect(wrapper.vm.selectedArchiveRow).toMatchObject(row);
+            expect(wrapper.vm.selectedReasonRow).toMatchObject(row);
             expect(row.Status).toBe(2);
             expect(wrapper.emitted('updateRequest')).toBeFalsy();
         });
@@ -379,7 +379,7 @@ describe('TemplateSearchPortal.vue', () => {
             await wrapper.vm.onStatusUpdate(row, 'Archive');
 
             const checkboxes = wrapper.findAll(
-                '.archive-reason-option input[type="checkbox"]',
+                '.reason-option input[type="checkbox"]',
             );
             expect(wrapper.find('.modal-card-head').exists()).toBe(true);
             expect(wrapper.find('.modal-card-body').exists()).toBe(true);
@@ -390,7 +390,7 @@ describe('TemplateSearchPortal.vue', () => {
             expect(wrapper.find('.modal-card-title').text()).toBe(
                 'Archive request: Ravi',
             );
-            expect(wrapper.find('.archive-modal-body > p').text()).toBe(
+            expect(wrapper.find('.reason-modal-body > p').text()).toBe(
                 'Reason:',
             );
             expect(checkboxes).toHaveLength(3);
@@ -405,7 +405,7 @@ describe('TemplateSearchPortal.vue', () => {
 
             await checkboxes[0].setValue(true);
             await checkboxes[1].setValue(true);
-            expect(wrapper.vm.archiveReason).toBe(
+            expect(wrapper.vm.requestReason).toBe(
                 'User is not responding\nUser has found a parking spot',
             );
             expect(
@@ -414,7 +414,7 @@ describe('TemplateSearchPortal.vue', () => {
             ).toBe('User is not responding\nUser has found a parking spot');
 
             await checkboxes[0].setValue(false);
-            expect(wrapper.vm.archiveReason).toBe(
+            expect(wrapper.vm.requestReason).toBe(
                 'User has found a parking spot',
             );
         });
@@ -424,7 +424,7 @@ describe('TemplateSearchPortal.vue', () => {
             await wrapper.vm.onStatusUpdate(row, 'SpotDenied');
 
             const reasonOptions = wrapper
-                .findAll('.archive-reason-option')
+                .findAll('.reason-option')
                 .map((option) => option.text().trim());
 
             expect(wrapper.find('.modal-card-title').text()).toBe(
@@ -450,10 +450,10 @@ describe('TemplateSearchPortal.vue', () => {
                 'textarea[placeholder="Enter archive reason..."]',
             );
             await reasonInput.setValue('  User is not responding  ');
-            const selectedRow = wrapper.vm.selectedArchiveRow;
+            const selectedRow = wrapper.vm.selectedReasonRow;
 
             const submitButton = wrapper
-                .findAll('.archive-modal-foot button')
+                .findAll('.reason-modal-foot button')
                 .find((button) => button.text() === 'Submit');
             await submitButton.trigger('click');
 
@@ -465,7 +465,7 @@ describe('TemplateSearchPortal.vue', () => {
                 selectedRow,
             );
             expect(wrapper.vm.isReasonModalOpen).toBe(false);
-            expect(wrapper.vm.archiveReason).toBe('');
+            expect(wrapper.vm.requestReason).toBe('');
         });
 
         it('submits Spot Denied status and a dated Spot Denied reason comment', async () => {
@@ -473,11 +473,11 @@ describe('TemplateSearchPortal.vue', () => {
             await wrapper.vm.onStatusUpdate(row, 'SpotDenied');
 
             const rateIssue = wrapper
-                .findAll('.archive-reason-option input[type="checkbox"]')[0];
+                .findAll('.reason-option input[type="checkbox"]')[0];
             await rateIssue.setValue(true);
 
             const submitButton = wrapper
-                .findAll('.archive-modal-foot button')
+                .findAll('.reason-modal-foot button')
                 .find((button) => button.text() === 'Submit');
             await submitButton.trigger('click');
 
@@ -493,7 +493,7 @@ describe('TemplateSearchPortal.vue', () => {
             const row = { ID: 14, Status: 2, Comments: 'Previous note' };
             await wrapper.vm.onStatusUpdate(row, 6);
             const submitButton = wrapper
-                .findAll('.archive-modal-foot button')
+                .findAll('.reason-modal-foot button')
                 .find((button) => button.text() === 'Submit');
 
             expect(row).toEqual({
@@ -509,10 +509,10 @@ describe('TemplateSearchPortal.vue', () => {
         it('cancel closes the archive popup without updating the request', async () => {
             const row = { ID: 15, Status: 2, Comments: '' };
             await wrapper.vm.onStatusUpdate(row, 6);
-            wrapper.vm.toggleArchiveReason('User is not responding', true);
+            wrapper.vm.toggleReason('User is not responding', true);
 
             const cancelButton = wrapper
-                .findAll('.archive-modal-foot button')
+                .findAll('.reason-modal-foot button')
                 .find((button) => button.text() === 'Cancel');
             await cancelButton.trigger('click');
 
@@ -520,8 +520,8 @@ describe('TemplateSearchPortal.vue', () => {
             expect(row.Comments).toBe('');
             expect(wrapper.emitted('updateRequest')).toBeFalsy();
             expect(wrapper.vm.isReasonModalOpen).toBe(false);
-            expect(wrapper.vm.selectedArchiveRow).toBeNull();
-            expect(wrapper.vm.selectedArchiveReasons).toEqual([]);
+            expect(wrapper.vm.selectedReasonRow).toBeNull();
+            expect(wrapper.vm.selectedReasons).toEqual([]);
         });
     });
 
