@@ -1,26 +1,49 @@
-import { mount } from '@vue/test-utils';
-import { describe, it, expect } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import PagePaymentGateway from '../src/views/PagePaymentGateway.vue';
 
 describe('PagePaymentGateway.vue', () => {
-  it('renders with mocked route', async () => {
-    const wrapper = mount(PagePaymentGateway, {
-      global: {
-        stubs: {
-          'b-button': true, // stub third-party components
-        },
-        mocks: {
-          $route: {
-            params: { pathMatch: 'status' },
-            query: { order_id: '12345' },
-          },
-        },
-      },
+    afterEach(() => {
+        vi.unstubAllGlobals();
     });
 
-    // Wait for any mounted hooks that use getStatus()
-    await wrapper.vm.$nextTick();
+    it('renders with mocked route', async () => {
+        const push = vi.fn();
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                ok: true,
+                json: () =>
+                    Promise.resolve({
+                        ErrorCode: 1,
+                        DisplayMsg: 'Order failed',
+                    }),
+            }),
+        );
 
-    expect(wrapper.exists()).toBe(true);
-  });
+        const wrapper = mount(PagePaymentGateway, {
+            global: {
+                stubs: {
+                    'b-button': true, // stub third-party components
+                },
+                mocks: {
+                    $route: {
+                        params: { pathMatch: 'status' },
+                        query: { order_id: '12345' },
+                    },
+                    $router: {
+                        push,
+                    },
+                },
+            },
+        });
+
+        await flushPromises();
+
+        expect(wrapper.exists()).toBe(true);
+        expect(push).toHaveBeenCalledWith({
+            name: 'error',
+            params: { msg: 'Order failed' },
+        });
+    });
 });
