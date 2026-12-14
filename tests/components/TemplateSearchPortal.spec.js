@@ -33,50 +33,18 @@ describe('TemplateSearchPortal.vue', () => {
         },
     ];
 
-    beforeEach(() => {
-        vi.clearAllMocks();
-
-        extractExpiringRequests = vi.fn();
-        extractRequestsByAgentName = vi.fn();
-        extractRequestsByStatus = vi.fn();
-        resetFilterParkingRequests = vi.fn();
-
-        store = createStore({
-            modules: {
-                searchPortal: {
-                    namespaced: true,
-                    state: () => ({
-                        agentList: [{ id: 1, name: 'dev' }],
-                        expiringRequestsCount: 1,
-                        filteredParkingRequests: parkingRequests,
-                    }),
-                    actions: {
-                        extractExpiringRequests,
-                        extractRequestsByAgentName,
-                        extractRequestsByStatus,
-                        resetFilterParkingRequests,
-                    },
-                },
-                user: {
-                    namespaced: true,
-                    state: () => ({
-                        isAdmin: true,
-                        userProfile: { FullName: 'dev' },
-                    }),
-                },
-            },
-        });
-
-        wrapper = mount(TemplateSearchPortal, {
+    const mountTemplate = (routeQuery = {}, propsOverrides = {}) =>
+        mount(TemplateSearchPortal, {
             props: {
                 parkingRequests,
                 isLoading: false,
                 isSummary: true,
+                ...propsOverrides,
             },
             global: {
                 plugins: [store],
                 mocks: {
-                    $route: { query: {} },
+                    $route: { query: routeQuery },
                 },
                 stubs: {
                     'AtomButton': {
@@ -91,7 +59,25 @@ describe('TemplateSearchPortal.vue', () => {
                     },
                     'AtomIcon': true,
                     'AtomInput': true,
-                    'AtomDatePicker': true,
+                    'VueDatePicker': {
+                        props: {
+                            autoApply: Boolean,
+                            enableTimePicker: Boolean,
+                            format: Function,
+                            modelValue: [Date, Array],
+                            range: [Boolean, Object],
+                            placeholder: String,
+                            teleport: [Boolean, String, Object],
+                        },
+                        template: `
+                            <div
+                                class="vue-date-picker-stub"
+                                :data-range="String(Boolean(range))"
+                                :data-auto-apply="String(autoApply)"
+                                :data-teleport="String(teleport)"
+                            />
+                        `,
+                    },
                     'b-input': {
                         props: [
                             'modelValue',
@@ -185,10 +171,48 @@ describe('TemplateSearchPortal.vue', () => {
                 },
             },
         });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        window.history.replaceState({}, '', '/');
+
+        extractExpiringRequests = vi.fn();
+        extractRequestsByAgentName = vi.fn();
+        extractRequestsByStatus = vi.fn();
+        resetFilterParkingRequests = vi.fn();
+
+        store = createStore({
+            modules: {
+                searchPortal: {
+                    namespaced: true,
+                    state: () => ({
+                        agentList: [{ id: 1, name: 'dev' }],
+                        expiringRequestsCount: 1,
+                        filteredParkingRequests: parkingRequests,
+                    }),
+                    actions: {
+                        extractExpiringRequests,
+                        extractRequestsByAgentName,
+                        extractRequestsByStatus,
+                        resetFilterParkingRequests,
+                    },
+                },
+                user: {
+                    namespaced: true,
+                    state: () => ({
+                        isAdmin: true,
+                        userProfile: { FullName: 'dev' },
+                    }),
+                },
+            },
+        });
+
+        wrapper = mountTemplate();
     });
 
     afterEach(() => {
         wrapper?.unmount();
+        window.history.replaceState({}, '', '/');
     });
 
     it('renders search portal layout', () => {
@@ -596,6 +620,61 @@ describe('TemplateSearchPortal.vue', () => {
         );
     });
 
+    it('places a range date picker with the other filters', () => {
+        const dateFilter = wrapper.find(
+            '.filters-group .updated-date-filter .vue-date-picker-stub',
+        );
+
+        expect(dateFilter.exists()).toBe(true);
+        expect(dateFilter.attributes('data-range')).toBe('true');
+        expect(dateFilter.attributes('data-auto-apply')).toBe('true');
+    });
+
+    it('teleports the table row date picker outside the table overflow', () => {
+        const datePicker = wrapper.find(
+            '.status-column .vue-date-picker-stub',
+        );
+
+        expect(datePicker.exists()).toBe(true);
+        expect(datePicker.attributes('data-teleport')).toBe('true');
+    });
+
+    it('filters requests inclusively by UpdatedAt date range and clears it', () => {
+        const testRequests = [
+            { ID: 1, UpdatedAt: '2024-01-01T12:00:00Z' },
+            { ID: 2, UpdatedAt: '2024-01-05T12:00:00Z' },
+            { ID: 3, UpdatedAt: '2024-01-06T12:00:00Z' },
+        ];
+        store.state.searchPortal.filteredParkingRequests = testRequests;
+
+        wrapper.vm.handleUpdatedAtFilter([
+            new Date('2024-01-01T12:00:00.000Z'),
+            new Date('2024-01-05T12:00:00.000Z'),
+        ]);
+
+        expect(wrapper.vm.filters.UpdatedAt).toEqual([
+            '2024-01-01',
+            '2024-01-05',
+        ]);
+        expect(
+            new URLSearchParams(window.location.search).get('updatedAtStart'),
+        ).toBe('2024-01-01');
+        expect(
+            new URLSearchParams(window.location.search).get('updatedAtEnd'),
+        ).toBe('2024-01-05');
+        expect(
+            wrapper.vm.filteredParkingRequestsByDate.map((request) => request.ID),
+        ).toEqual([1, 2]);
+
+        wrapper.vm.handleUpdatedAtFilter(null);
+
+        expect(wrapper.vm.filters.UpdatedAt).toBeNull();
+        const searchParams = new URLSearchParams(window.location.search);
+        expect(searchParams.has('updatedAtStart')).toBe(false);
+        expect(searchParams.has('updatedAtEnd')).toBe(false);
+        expect(wrapper.vm.filteredParkingRequestsByDate).toEqual(testRequests);
+    });
+
     it('getLatLng returns lat,lng string', () => {
         expect(wrapper.vm.getLatLng(28.6, 77.2)).toBe('28.6,77.2');
     });
@@ -648,6 +727,8 @@ describe('TemplateSearchPortal.vue', () => {
             isExpiring: 'true',
             agent: 'dev',
             status: '1',
+            updatedAtStart: '2024-01-01',
+            updatedAtEnd: '2024-01-05',
         };
 
         await wrapper.setProps({ parkingRequests: [...parkingRequests] });
@@ -662,6 +743,57 @@ describe('TemplateSearchPortal.vue', () => {
             expect.any(Object),
             1,
         );
+        expect(wrapper.vm.filters.UpdatedAt).toEqual([
+            '2024-01-01',
+            '2024-01-05',
+        ]);
+        expect(wrapper.vm.updatedDateRange).toHaveLength(2);
+    });
+
+    it('restores date range filter from route query on mount', () => {
+        const testRequests = [
+            { ID: 1, UpdatedAt: '2024-01-01T12:00:00Z' },
+            { ID: 2, UpdatedAt: '2024-01-05T12:00:00Z' },
+            { ID: 3, UpdatedAt: '2024-01-06T12:00:00Z' },
+        ];
+        store.state.searchPortal.filteredParkingRequests = testRequests;
+
+        wrapper.unmount();
+        wrapper = mountTemplate(
+            {
+                tab: 'parking-request',
+                updatedAtStart: '2024-01-01',
+                updatedAtEnd: '2024-01-05',
+            },
+            { parkingRequests: testRequests },
+        );
+
+        expect(wrapper.vm.filters.UpdatedAt).toEqual([
+            '2024-01-01',
+            '2024-01-05',
+        ]);
+        expect(wrapper.vm.updatedDateRange).toEqual([
+            new Date(2024, 0, 1),
+            new Date(2024, 0, 5),
+        ]);
+        expect(
+            wrapper.vm.filteredParkingRequestsByDate.map((request) => request.ID),
+        ).toEqual([1, 2]);
+    });
+
+    it('ignores invalid or inverted date range params and unknown status safely', async () => {
+        wrapper.vm.$route.query = {
+            updatedAtStart: '2024-01-10',
+            updatedAtEnd: '2024-01-05',
+            status: '999',
+        };
+
+        await wrapper.setProps({ parkingRequests: [...parkingRequests] });
+        await flushPromises();
+
+        expect(wrapper.vm.filters.UpdatedAt).toBeNull();
+        expect(wrapper.vm.updatedDateRange).toBeNull();
+        expect(wrapper.vm.filters.Status).toBe('');
     });
 
     it('returns true if nextCall is in the past and false if in the future', () => {

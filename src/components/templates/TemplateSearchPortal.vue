@@ -119,13 +119,26 @@
                     @remove="removeStatusFilter"
                     @update="handleStatusFilter"
                 />
+
+                <div class="updated-date-filter">
+                    <VueDatePicker
+                        :auto-apply="true"
+                        :enable-time-picker="false"
+                        :format="formatDateRange"
+                        :model-value="updatedDateRange"
+                        :range="{ partialRange: false }"
+                        class="date-range-picker"
+                        placeholder="Date Range"
+                        @update:model-value="handleUpdatedAtFilter"
+                    />
+                </div>
             </div>
         </div>
         <b-table
             v-if="isDesktopView"
             :paginated="true"
             :per-page="10"
-            :data="isEmpty ? [] : filteredParkingRequests"
+            :data="filteredParkingRequestsByDate"
             :bordered="true"
             :hoverable="true"
             :loading="isLoading"
@@ -159,20 +172,9 @@
             <b-table-column
                 field="UpdatedAt"
                 label="Date"
-                searchable
                 centered
                 sortable
             >
-                <template #searchable="{ filters: filter }">
-                    <AtomDatePicker
-                        :assigned-date="filter.UpdatedAt"
-                        placeholder="Filter by Updated Date"
-                        @changed="
-                            (date) => (filter.UpdatedAt = formatDate(date))
-                        "
-                    />
-                </template>
-
                 <template #default="{ row }">
                     <div class="date-column">
                         <p class="tag">UpdatedAt:</p>
@@ -366,15 +368,25 @@
                                     }}
                                 </b>
                             </span>
-                            <AtomDatePicker
-                                :assigned-date="props.row.NextCall"
-                                :size="'is-small'"
-                                class="column-width"
-                                @changed="
-                                    (date) => onDateUpdate(props.row, date)
-                                "
-                            >
-                            </AtomDatePicker>
+                            <b-field class="column-width">
+                                <VueDatePicker
+                                    :model-value="
+                                        new Date(props.row.NextCall)
+                                    "
+                                    :enable-time-picker="false"
+                                    :teleport="true"
+                                    :format="formatNextCallDate"
+                                    class="date-picker"
+                                    @update:model-value="
+                                        (date) =>
+                                            date &&
+                                            onDateUpdate(
+                                                props.row,
+                                                date.toISOString(),
+                                            )
+                                    "
+                                />
+                            </b-field>
                         </div>
                     </div>
                 </template>
@@ -421,7 +433,7 @@
             <div v-else>
                 <MobileView
                     v-if="!isEmpty"
-                    :parking-requests="filteredParkingRequests"
+                    :parking-requests="filteredParkingRequestsByDate"
                     :is-empty="isEmpty"
                     :is-archive-modal-open="isArchiveModalOpen"
                     :is-admin="isAdmin"
@@ -580,7 +592,6 @@ import {
 import { getCoordinate } from '../../includes/LatLng';
 import { mapActions, mapState } from 'vuex';
 import AtomButton from '../atoms/AtomButton.vue';
-import AtomDatePicker from '../atoms/AtomDatePicker.vue';
 import AtomIcon from '../atoms/AtomIcon';
 import AtomInput from '../atoms/AtomInput.vue';
 import AtomSelectInput from '../atoms/AtomSelectInput.vue';
@@ -598,7 +609,6 @@ export default {
         AtomIcon,
         AtomTextarea,
         AtomSelectInput,
-        AtomDatePicker,
         AtomInput,
         AtomButton,
         AtomTooltip,
@@ -629,6 +639,7 @@ export default {
                 UpdatedAt: null,
                 isExpiring: false,
             },
+            updatedDateRange: null,
             hasMobileCards: true,
 
             statusList: [
@@ -679,6 +690,8 @@ export default {
                 AGENT: 'agent',
                 STATUS: 'status',
                 IS_EXPIRING: 'isExpiring',
+                UPDATED_AT_START: 'updatedAtStart',
+                UPDATED_AT_END: 'updatedAtEnd',
             },
         };
     },
@@ -691,8 +704,22 @@ export default {
         ...mapState('user', ['userProfile', 'isAdmin']),
         isEmpty() {
             return (
-                !this.filteredParkingRequests ||
-                this.filteredParkingRequests.length === 0
+                this.filteredParkingRequestsByDate.length === 0
+            );
+        },
+        filteredParkingRequestsByDate() {
+            const requests = this.filteredParkingRequests || [];
+            const dateRange = this.filters.UpdatedAt;
+            if (!dateRange) return requests;
+
+            const [startDate, endDate] = dateRange;
+            if (!startDate || !endDate) return requests;
+
+            return requests.filter(
+                (request) => {
+                    const updatedDate = this.formatDate(request.UpdatedAt);
+                    return updatedDate >= startDate && updatedDate <= endDate;
+                },
             );
         },
         isDesktopView() {
@@ -746,11 +773,12 @@ export default {
                 const statusRow = this.statusList.find(
                     (item) => item.id === statusId,
                 );
-                this.filters.Status = statusRow.name;
                 if (statusRow) {
+                    this.filters.Status = statusRow.name;
                     this.extractRequestsByStatus(statusRow.id);
                 }
             }
+            this.syncUpdatedAtFromRoute();
         },
     },
     mounted() {
@@ -763,6 +791,7 @@ export default {
         if (this.parkingRequests && this.parkingRequests.length > 0) {
             this.updateSummary(this.parkingRequests);
         }
+        this.syncUpdatedAtFromRoute();
 
         if (typeof window !== 'undefined') {
             this.windowWidth = window.innerWidth;
@@ -984,6 +1013,80 @@ export default {
         formatDate(date, format = 'YYYY-MM-DD') {
             if (!date) return '';
             return moment(date).format(format);
+        },
+
+        formatDateRange(dateRange) {
+            if (!Array.isArray(dateRange) || !dateRange[0]) return '';
+
+            const formattedStartDate = moment(dateRange[0]).format(
+                'DD/MM/YYYY',
+            );
+            if (!dateRange[1]) return formattedStartDate;
+
+            const formattedEndDate = moment(dateRange[1]).format(
+                'DD/MM/YYYY',
+            );
+            return `${formattedStartDate} - ${formattedEndDate}`;
+        },
+
+        formatNextCallDate(date) {
+            if (!date) return '';
+
+            return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
+        },
+
+        syncUpdatedAtFromRoute() {
+            const startParam =
+                this.$route?.query?.[this.QUERY_PARAMS.UPDATED_AT_START];
+            const endParam =
+                this.$route?.query?.[this.QUERY_PARAMS.UPDATED_AT_END];
+
+            if (!startParam || !endParam) return;
+
+            const startDate = moment(startParam, 'YYYY-MM-DD', true);
+            const endDate = moment(endParam, 'YYYY-MM-DD', true);
+            if (
+                startDate.isValid() &&
+                endDate.isValid() &&
+                startDate.isSameOrBefore(endDate)
+            ) {
+                this.updatedDateRange = [
+                    startDate.toDate(),
+                    endDate.toDate(),
+                ];
+                this.filters.UpdatedAt = [
+                    this.formatDate(startDate),
+                    this.formatDate(endDate),
+                ];
+            }
+        },
+
+        handleUpdatedAtFilter(dateRange) {
+            const hasDateRange =
+                Array.isArray(dateRange) &&
+                dateRange.length === 2 &&
+                dateRange[0] &&
+                dateRange[1];
+            this.updatedDateRange = hasDateRange ? dateRange : null;
+            this.filters.UpdatedAt = hasDateRange
+                ? dateRange.map((date) => this.formatDate(date))
+                : null;
+
+            const url = new URL(window.location.href);
+            if (this.filters.UpdatedAt) {
+                url.searchParams.set(
+                    this.QUERY_PARAMS.UPDATED_AT_START,
+                    this.filters.UpdatedAt[0],
+                );
+                url.searchParams.set(
+                    this.QUERY_PARAMS.UPDATED_AT_END,
+                    this.filters.UpdatedAt[1],
+                );
+            } else {
+                url.searchParams.delete(this.QUERY_PARAMS.UPDATED_AT_START);
+                url.searchParams.delete(this.QUERY_PARAMS.UPDATED_AT_END);
+            }
+            window.history.pushState({}, '', url.toString());
         },
 
         handleExpiringRequests() {
@@ -1225,6 +1328,11 @@ $portal-font-size: 13px;
             display: flex;
             flex-direction: column;
             gap: 10px;
+
+            .date-picker {
+                border: 1px solid gray;
+                padding: 0;
+            }
         }
     }
 
@@ -1557,12 +1665,40 @@ $portal-font-size: 13px;
 }
 
 .filters-group {
+    align-items: center;
     display: flex;
     gap: 8px;
 }
 
 .filters-group > * {
     flex: 0 0 auto;
+}
+
+.updated-date-filter {
+    align-self: center;
+    width: 230px;
+    display: flex;
+}
+
+.updated-date-filter .dp__main,
+.updated-date-filter .dp__input_wrap {
+    width: 100%;
+}
+
+.updated-date-filter .dp__input {
+    border-color: rgba(128, 128, 128, 0.263);
+    border-radius: 16px;
+    box-sizing: border-box;
+    color: var(--parkspot-black);
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    min-height: 30px;
+    padding: 4px 30px 4px 35px;
+
+    &::placeholder {
+        color: var(--parkspot-black);
+        opacity: 1;
+    }
 }
 
 @media (max-width: 600px) {
@@ -1576,6 +1712,10 @@ $portal-font-size: 13px;
     }
 
     .filters-group > * {
+        width: 100%;
+    }
+
+    .updated-date-filter {
         width: 100%;
     }
 }
