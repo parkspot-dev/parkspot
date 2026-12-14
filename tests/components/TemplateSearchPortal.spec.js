@@ -4,6 +4,7 @@ import { createStore } from 'vuex';
 import TemplateSearchPortal from '@/components/templates/TemplateSearchPortal.vue';
 import AtomSelectInput from '@/components/atoms/AtomSelectInput.vue';
 import { MAX_REGISTERED_REQUESTS } from '@/constant/constant';
+import { ParkingRequestStatus } from '@/constant/enums';
 
 describe('TemplateSearchPortal.vue', () => {
     let store;
@@ -359,20 +360,20 @@ describe('TemplateSearchPortal.vue', () => {
         expect(initialSelect).toBeTruthy();
 
         await initialSelect.find('select').setValue('6');
-        expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+        expect(wrapper.vm.isReasonModalOpen).toBe(true);
         expect(wrapper.emitted('updateRequest')).toBeFalsy();
 
         const cancelButton = wrapper
-            .findAll('.archive-modal-foot button')
+            .findAll('.reason-modal-foot button')
             .find((button) => button.text() === 'Cancel');
         await cancelButton.trigger('click');
 
-        expect(wrapper.vm.isArchiveModalOpen).toBe(false);
+        expect(wrapper.vm.isReasonModalOpen).toBe(false);
         const resetSelect = getStatusSelect();
         expect(resetSelect.find('select').element.value).toBe('1');
 
         await resetSelect.find('select').setValue('6');
-        expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+        expect(wrapper.vm.isReasonModalOpen).toBe(true);
         expect(wrapper.emitted('updateRequest')).toBeFalsy();
     });
 
@@ -391,8 +392,8 @@ describe('TemplateSearchPortal.vue', () => {
 
             await wrapper.vm.onStatusUpdate(row, 6);
 
-            expect(wrapper.vm.isArchiveModalOpen).toBe(true);
-            expect(wrapper.vm.selectedArchiveRow).toMatchObject(row);
+            expect(wrapper.vm.isReasonModalOpen).toBe(true);
+            expect(wrapper.vm.selectedReasonRow).toMatchObject(row);
             expect(row.Status).toBe(2);
             expect(wrapper.emitted('updateRequest')).toBeFalsy();
         });
@@ -402,7 +403,7 @@ describe('TemplateSearchPortal.vue', () => {
             await wrapper.vm.onStatusUpdate(row, 'Archive');
 
             const checkboxes = wrapper.findAll(
-                '.archive-reason-option input[type="checkbox"]',
+                '.reason-option input[type="checkbox"]',
             );
             expect(wrapper.find('.modal-card-head').exists()).toBe(true);
             expect(wrapper.find('.modal-card-body').exists()).toBe(true);
@@ -413,7 +414,7 @@ describe('TemplateSearchPortal.vue', () => {
             expect(wrapper.find('.modal-card-title').text()).toBe(
                 'Archive request: Ravi',
             );
-            expect(wrapper.find('.archive-modal-body > p').text()).toBe(
+            expect(wrapper.find('.reason-modal-body > p').text()).toBe(
                 'Reason:',
             );
             expect(checkboxes).toHaveLength(3);
@@ -428,7 +429,7 @@ describe('TemplateSearchPortal.vue', () => {
 
             await checkboxes[0].setValue(true);
             await checkboxes[1].setValue(true);
-            expect(wrapper.vm.archiveReason).toBe(
+            expect(wrapper.vm.requestReason).toBe(
                 'User is not responding\nUser has found a parking spot',
             );
             expect(
@@ -437,9 +438,33 @@ describe('TemplateSearchPortal.vue', () => {
             ).toBe('User is not responding\nUser has found a parking spot');
 
             await checkboxes[0].setValue(false);
-            expect(wrapper.vm.archiveReason).toBe(
+            expect(wrapper.vm.requestReason).toBe(
                 'User has found a parking spot',
             );
+        });
+
+        it('renders only the Spot Denied reasons in the Spot Denied modal', async () => {
+            const row = { ID: 17, Name: 'Ravi', Status: 1, Comments: '' };
+            await wrapper.vm.onStatusUpdate(row, 'SpotDenied');
+
+            const reasonOptions = wrapper
+                .findAll('.reason-option')
+                .map((option) => option.text().trim());
+
+            expect(wrapper.find('.modal-card-title').text()).toBe(
+                'Spot Denied request: Ravi',
+            );
+            expect(reasonOptions).toEqual(['Rate issue', 'Distance issue']);
+            expect(wrapper.text()).not.toContain('User is not responding');
+            expect(wrapper.text()).not.toContain(
+                'User has found a parking spot',
+            );
+            expect(wrapper.text()).not.toContain('Request is a duplicate');
+            expect(
+                wrapper
+                    .find('textarea[placeholder="Enter spot denied reason..."]')
+                    .exists(),
+            ).toBe(true);
         });
 
         it('submits the archive status and a dated archive reason comment', async () => {
@@ -449,10 +474,10 @@ describe('TemplateSearchPortal.vue', () => {
                 'textarea[placeholder="Enter archive reason..."]',
             );
             await reasonInput.setValue('  User is not responding  ');
-            const selectedRow = wrapper.vm.selectedArchiveRow;
+            const selectedRow = wrapper.vm.selectedReasonRow;
 
             const submitButton = wrapper
-                .findAll('.archive-modal-foot button')
+                .findAll('.reason-modal-foot button')
                 .find((button) => button.text() === 'Submit');
             await submitButton.trigger('click');
 
@@ -463,15 +488,36 @@ describe('TemplateSearchPortal.vue', () => {
             expect(wrapper.emitted('updateRequest').at(-1)[0]).toBe(
                 selectedRow,
             );
-            expect(wrapper.vm.isArchiveModalOpen).toBe(false);
-            expect(wrapper.vm.archiveReason).toBe('');
+            expect(wrapper.vm.isReasonModalOpen).toBe(false);
+            expect(wrapper.vm.requestReason).toBe('');
+        });
+
+        it('submits Spot Denied status and a dated Spot Denied reason comment', async () => {
+            const row = { ID: 18, Status: 2, Comments: 'Previous note' };
+            await wrapper.vm.onStatusUpdate(row, 'SpotDenied');
+
+            const rateIssue = wrapper
+                .findAll('.reason-option input[type="checkbox"]')[0];
+            await rateIssue.setValue(true);
+
+            const submitButton = wrapper
+                .findAll('.reason-modal-foot button')
+                .find((button) => button.text() === 'Submit');
+            await submitButton.trigger('click');
+
+            expect(row.Status).toBe(ParkingRequestStatus.RequestSpotDenied);
+            expect(row.Comments).toBe(
+                'Previous note\nspot denied reason : Rate issue [5/03]',
+            );
+            expect(wrapper.emitted('updateRequest').at(-1)[0]).toEqual(row);
+            expect(wrapper.vm.isReasonModalOpen).toBe(false);
         });
 
         it('does not submit an empty reason', async () => {
             const row = { ID: 14, Status: 2, Comments: 'Previous note' };
             await wrapper.vm.onStatusUpdate(row, 6);
             const submitButton = wrapper
-                .findAll('.archive-modal-foot button')
+                .findAll('.reason-modal-foot button')
                 .find((button) => button.text() === 'Submit');
 
             expect(row).toEqual({
@@ -481,25 +527,25 @@ describe('TemplateSearchPortal.vue', () => {
             });
             expect(submitButton.attributes('disabled')).toBeDefined();
             expect(wrapper.emitted('updateRequest')).toBeFalsy();
-            expect(wrapper.vm.isArchiveModalOpen).toBe(true);
+            expect(wrapper.vm.isReasonModalOpen).toBe(true);
         });
 
         it('cancel closes the archive popup without updating the request', async () => {
             const row = { ID: 15, Status: 2, Comments: '' };
             await wrapper.vm.onStatusUpdate(row, 6);
-            wrapper.vm.toggleArchiveReason('User is not responding', true);
+            wrapper.vm.toggleReason('User is not responding', true);
 
             const cancelButton = wrapper
-                .findAll('.archive-modal-foot button')
+                .findAll('.reason-modal-foot button')
                 .find((button) => button.text() === 'Cancel');
             await cancelButton.trigger('click');
 
             expect(row.Status).toBe(2);
             expect(row.Comments).toBe('');
             expect(wrapper.emitted('updateRequest')).toBeFalsy();
-            expect(wrapper.vm.isArchiveModalOpen).toBe(false);
-            expect(wrapper.vm.selectedArchiveRow).toBeNull();
-            expect(wrapper.vm.selectedArchiveReasons).toEqual([]);
+            expect(wrapper.vm.isReasonModalOpen).toBe(false);
+            expect(wrapper.vm.selectedReasonRow).toBeNull();
+            expect(wrapper.vm.selectedReasons).toEqual([]);
         });
     });
 
