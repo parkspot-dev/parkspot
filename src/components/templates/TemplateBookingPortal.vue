@@ -108,8 +108,8 @@
                             class="select"
                         >
                             <select
-                                :value="currBookingDetails.Booking.Status"
-                                @change="handleBookingStatusChange"
+                                v-model="currBookingDetails.Booking.Status"
+                                @change="onBookingStatusChange"
                             >
                                 <option
                                     v-for="option in availableBookingStatusOptions"
@@ -549,10 +549,7 @@
                         <strong> Refund </strong>
                     </div>
                 </div>
-                <div
-                    v-if="currBookingDetails?.Booking.Payments"
-                    class="payment-rows"
-                >
+                <div v-if="currBookingDetails?.Booking.Payments">
                     <div
                         v-for="payment in currBookingDetails?.Booking.Payments"
                         :key="payment.PaymentID"
@@ -684,33 +681,32 @@
             </div>
         </b-modal>
         <b-modal
-            v-model="isBookingCancellationModalOpen"
+            v-model="isBookingCancelModalOpen"
             has-modal-card
             trap-focus
             :destroy-on-hide="false"
+            @close="closeBookingCancelModal"
         >
-            <div class="modal-card booking-cancellation-modal">
+            <div class="modal-card booking-cancel-modal-card">
                 <header class="modal-card-head">
                     <p class="modal-card-title">
-                        Cancel booking: {{ currBookingDetails.Booking.ID }}
+                        Cancel booking: {{ currBookingDetails?.Booking?.Name }}
                     </p>
                 </header>
-                <section class="modal-card-body booking-cancellation-body">
+                <section class="modal-card-body booking-cancel-modal-body">
                     <p>Reason:</p>
                     <label
-                        v-for="reason in bookingCancellationReasonOptions"
+                        v-for="reason in bookingCancelReasonOptions"
                         :key="reason"
-                        class="booking-cancellation-reason"
+                        class="booking-cancel-reason-option"
                     >
                         <input
                             type="checkbox"
                             :checked="
-                                selectedBookingCancellationReasons.includes(
-                                    reason,
-                                )
+                                selectedBookingCancelReasons.includes(reason)
                             "
                             @change="
-                                toggleBookingCancellationReason(
+                                toggleBookingCancelReason(
                                     reason,
                                     $event.target.checked,
                                 )
@@ -718,27 +714,26 @@
                         />
                         <span>{{ reason }}</span>
                     </label>
-                    <textarea
-                        v-model="bookingCancellationReason"
-                        class="booking-cancellation-textarea"
-                        rows="4"
-                        placeholder="Enter cancellation reason..."
-                    ></textarea>
+                    <AtomTextarea
+                        v-model="bookingCancelReason"
+                        :row-no="4"
+                        :size="'is-small'"
+                        :placeholder="'Enter cancellation reason...'"
+                        class="booking-cancel-reason-textarea"
+                    />
                 </section>
-                <footer class="modal-card-foot booking-cancellation-actions">
+                <footer class="modal-card-foot booking-cancel-modal-foot">
                     <AtomButton
                         outlined
                         type="is-danger"
-                        class="booking-cancellation-cancel-button"
-                        @btn-click="closeBookingCancellationModal"
+                        class="booking-cancel-modal-dismiss-button"
+                        @btn-click="closeBookingCancelModal"
                     >
                         Cancel
                     </AtomButton>
                     <AtomButton
-                        :disabled="
-                            !bookingCancellationReason.trim()
-                        "
-                        @btn-click="submitBookingCancellation"
+                        :disabled="!bookingCancelReason.trim()"
+                        @btn-click="submitBookingCancel"
                     >
                         Submit
                     </AtomButton>
@@ -777,6 +772,7 @@ import AtomIcon from '@/components/atoms/AtomIcon.vue';
 import AtomTooltip from '@/components/atoms/AtomTooltip.vue';
 import AtomDatePicker from '@/components/atoms/AtomDatePicker.vue';
 import AtomInput from '@/components/atoms/AtomInput.vue';
+import AtomTextarea from '@/components/atoms/AtomTextarea.vue';
 import moment from 'moment';
 import RefundDialog from '@/components/global/RefundDialog.vue';
 import SelectInput from '@/components/global/SelectInput.vue';
@@ -789,6 +785,7 @@ export default {
         AtomTooltip,
         AtomDatePicker,
         AtomInput,
+        AtomTextarea,
         RefundDialog,
         SelectInput,
     },
@@ -805,16 +802,17 @@ export default {
             paymentPeriodicityLabels: PaymentPeriodicityLabels,
             paymentTypeLabels: PaymentTypeLabels,
             refundDialogVisible: false,
-            isBookingCancellationModalOpen: false,
-            bookingCancellationReasonOptions: [
+            showSiteIdModal: false,
+            newSiteId: '',
+            isBookingCancelModalOpen: false,
+            bookingCancelReason: '',
+            selectedBookingCancelReasons: [],
+            pendingBookingUpdatedFields: [],
+            bookingCancelReasonOptions: [
                 'VO moved to different location',
                 'Expected short term',
                 'SO purchased vehicle',
             ],
-            selectedBookingCancellationReasons: [],
-            bookingCancellationReason: '',
-            showSiteIdModal: false,
-            newSiteId: '',
             selectedPaymentAmount: null,
             toolTipLabel: 'Copy payment url!',
             rentValidationError: '',
@@ -1078,66 +1076,6 @@ export default {
             );
         },
 
-        handleBookingStatusChange(event) {
-            const status = Number(event.target.value);
-            if (status === BookingStatus.BookingCancelled) {
-                event.target.value = String(
-                    this.currBookingDetails.Booking.Status,
-                );
-                this.selectedBookingCancellationReasons = [];
-                this.bookingCancellationReason = '';
-                this.isBookingCancellationModalOpen = true;
-                return;
-            }
-
-            this.currBookingDetails.Booking.Status = status;
-        },
-
-        toggleBookingCancellationReason(reason, isSelected) {
-            const reasons = this.bookingCancellationReason
-                .split('\n')
-                .filter((line) => line.trim());
-
-            if (isSelected) {
-                if (!reasons.includes(reason)) reasons.push(reason);
-                if (
-                    !this.selectedBookingCancellationReasons.includes(reason)
-                ) {
-                    this.selectedBookingCancellationReasons.push(reason);
-                }
-            } else {
-                this.bookingCancellationReason = reasons
-                    .filter((line) => line !== reason)
-                    .join('\n');
-                this.selectedBookingCancellationReasons =
-                    this.selectedBookingCancellationReasons.filter(
-                        (selectedReason) => selectedReason !== reason,
-                    );
-                return;
-            }
-
-            this.bookingCancellationReason = reasons.join('\n');
-        },
-
-        submitBookingCancellation() {
-            const reason = this.bookingCancellationReason.trim();
-            if (!reason) return;
-
-            const booking = this.currBookingDetails.Booking;
-            const cancellationRemark = `Cancellation reason: ${reason}`;
-            booking.Status = BookingStatus.BookingCancelled;
-            booking.Remark = booking.Remark
-                ? `${booking.Remark}\n${cancellationRemark}`
-                : cancellationRemark;
-            this.closeBookingCancellationModal();
-        },
-
-        closeBookingCancellationModal() {
-            this.isBookingCancellationModalOpen = false;
-            this.selectedBookingCancellationReasons = [];
-            this.bookingCancellationReason = '';
-        },
-
         enableEdit(fieldName) {
             this.editField = fieldName;
         },
@@ -1221,10 +1159,105 @@ export default {
             }
 
             if (updatedArray.length > 0) {
+                if (
+                    this.editField === 'Booking Details' &&
+                    Number(this.currBookingDetails?.Booking?.Status) ===
+                        BookingStatus.BookingCancelled &&
+                    Number(this.initialActiveBookingDetails?.Status) !==
+                        BookingStatus.BookingCancelled
+                ) {
+                    this.openBookingCancelModal(updatedArray);
+                    return;
+                }
                 this.submitBookingUpdate(updatedArray);
             }
 
             this.editField = null;
+        },
+
+        onBookingStatusChange() {
+            const newStatus = Number(this.currBookingDetails?.Booking?.Status);
+            const initialStatus = Number(
+                this.initialActiveBookingDetails?.Status,
+            );
+            if (
+                newStatus === BookingStatus.BookingCancelled &&
+                newStatus !== initialStatus
+            ) {
+                this.openBookingCancelModal();
+            }
+        },
+
+        openBookingCancelModal(pendingBookingUpdatedFields = ['Status']) {
+            this.pendingBookingUpdatedFields = pendingBookingUpdatedFields;
+            this.bookingCancelReason = '';
+            this.selectedBookingCancelReasons = [];
+            this.isBookingCancelModalOpen = true;
+        },
+
+        toggleBookingCancelReason(reason, isSelected) {
+            const reasons = this.bookingCancelReason
+                .split('\n')
+                .filter((line) => line.trim());
+
+            if (isSelected) {
+                if (!reasons.includes(reason)) reasons.push(reason);
+                if (!this.selectedBookingCancelReasons.includes(reason)) {
+                    this.selectedBookingCancelReasons.push(reason);
+                }
+            } else {
+                this.bookingCancelReason = reasons
+                    .filter((line) => line !== reason)
+                    .join('\n');
+                this.selectedBookingCancelReasons =
+                    this.selectedBookingCancelReasons.filter(
+                        (selectedReason) => selectedReason !== reason,
+                    );
+                return;
+            }
+
+            this.bookingCancelReason = reasons.join('\n');
+        },
+
+        submitBookingCancel() {
+            const reason = this.bookingCancelReason.trim();
+            if (!reason || !this.currBookingDetails?.Booking) return;
+
+            const reasonDate = moment().format('D/MM');
+            const cancelComment = `cancel reason : ${reason} [${reasonDate}]`;
+            const existingRemark = this.currBookingDetails.Booking.Remark || '';
+            this.currBookingDetails.Booking.Remark = existingRemark
+                ? `${existingRemark}\n${cancelComment}`
+                : cancelComment;
+
+            const updatedFields = [...this.pendingBookingUpdatedFields];
+            if (!updatedFields.includes('Remark')) {
+                updatedFields.push('Remark');
+            }
+            if (!updatedFields.includes('Status')) {
+                updatedFields.push('Status');
+            }
+
+            this.submitBookingUpdate(updatedFields);
+            this.isBookingCancelModalOpen = false;
+            this.bookingCancelReason = '';
+            this.selectedBookingCancelReasons = [];
+            this.pendingBookingUpdatedFields = [];
+            this.editField = null;
+        },
+
+        closeBookingCancelModal() {
+            this.isBookingCancelModalOpen = false;
+            this.bookingCancelReason = '';
+            this.selectedBookingCancelReasons = [];
+            this.pendingBookingUpdatedFields = [];
+            if (
+                this.currBookingDetails?.Booking &&
+                this.initialActiveBookingDetails?.Status !== undefined
+            ) {
+                this.currBookingDetails.Booking.Status =
+                    this.initialActiveBookingDetails.Status;
+            }
         },
 
         cancelField() {
@@ -1363,7 +1396,14 @@ export default {
     border: 1px solid #cccccc;
     border-radius: 5px;
     flex-direction: column;
+    gap: 12px;
     background: var(--parkspot-white);
+
+    p {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        text-align: center;
+    }
 
     .copy-icon {
         cursor: pointer;
@@ -1393,7 +1433,7 @@ export default {
             top: 0;
             right: 0;
 
-            > span {
+            span {
                 margin-left: 12px;
                 cursor: pointer;
             }
@@ -1416,19 +1456,28 @@ export default {
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
+        gap: 16px;
 
         @media only screen and (max-width: 1024px) {
             flex-direction: column;
+            gap: 0;
         }
 
         .input-field {
             margin-bottom: 6px;
+            max-width: 100%;
+        }
+
+        .select,
+        .select select {
+            max-width: 100%;
         }
     }
 
     .col-wrapper {
         display: flex;
         justify-content: space-between;
+        gap: 12px;
         width: 50%;
 
         @media only screen and (max-width: 1024px) {
@@ -1438,6 +1487,7 @@ export default {
 
     .field-col {
         width: 30%;
+        min-width: 120px;
         text-align: left;
 
         p {
@@ -1450,6 +1500,7 @@ export default {
 
     .value-col {
         width: 70%;
+        min-width: 0;
         text-align: left;
 
         p {
@@ -1457,6 +1508,108 @@ export default {
             min-height: 22px;
             display: flex;
             align-items: center;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    @media only screen and (max-width: 768px) {
+        padding: 16px 12px;
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+
+            .sub-heading {
+                margin-bottom: 0;
+                text-align: left;
+                font-size: 1.1rem;
+            }
+
+            .action-group {
+                position: static;
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+            }
+        }
+
+        .col-wrapper {
+            gap: 8px;
+            align-items: flex-start;
+        }
+
+        .field-col {
+            width: 40%;
+            min-width: 112px;
+            font-size: 0.9rem;
+            text-align: left;
+
+            p {
+                min-height: 28px;
+                margin-bottom: 12px;
+                line-height: 1.4;
+                display: flex;
+                align-items: center;
+                justify-content: flex-start;
+                text-align: left;
+            }
+        }
+
+        .value-col {
+            width: 60%;
+            font-size: 0.9rem;
+            text-align: right;
+
+            > p,
+            .site-id-value {
+                min-height: 28px;
+                margin-bottom: 12px;
+                line-height: 1.4;
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                text-align: right;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .site-id-value p {
+                min-height: 28px;
+                margin-bottom: 0;
+                line-height: 1.4;
+                justify-content: flex-end;
+            }
+
+            .kyc-status-text {
+                margin-right: 0;
+            }
+
+            .select,
+            .input-field {
+                margin-bottom: 12px;
+            }
+        }
+    }
+
+    @media only screen and (max-width: 480px) {
+        .field-col {
+            width: 42%;
+            min-width: 96px;
+            font-size: 0.85rem;
+        }
+
+        .value-col {
+            width: 58%;
+            font-size: 0.85rem;
+
+            .select,
+            .select select,
+            .input-field {
+                width: 100%;
+            }
         }
     }
 
@@ -1517,174 +1670,6 @@ export default {
             color: var(--parkspot-red);
         }
     }
-
-    @media only screen and (max-width: 768px) {
-        box-sizing: border-box;
-        margin-bottom: 16px;
-        padding: 16px;
-        width: 100%;
-
-        .card-top {
-            align-items: center;
-            display: flex;
-            gap: 8px;
-            justify-content: space-between;
-
-            .sub-heading {
-                font-size: 16px;
-                line-height: 24px;
-                margin: 0;
-                white-space: nowrap;
-            }
-
-            .action-group {
-                align-items: center;
-                display: flex;
-                flex: 0 0 auto;
-                gap: 8px;
-                position: static;
-
-                > span {
-                    align-items: center;
-                    display: flex;
-                    height: 24px;
-                    justify-content: center;
-                    margin-left: 0;
-                    width: 24px;
-                }
-            }
-        }
-
-        .card-body {
-            gap: 16px;
-        }
-
-        .col-wrapper {
-            column-gap: 12px;
-            display: grid;
-            grid-template-columns: minmax(104px, 40%) minmax(0, 1fr);
-        }
-
-        .field-col,
-        .value-col {
-            min-width: 0;
-            width: auto;
-        }
-
-        .field-col {
-            text-align: left;
-        }
-
-        .field-col p,
-        .value-col p {
-            min-height: 24px;
-            overflow-wrap: anywhere;
-        }
-
-        .value-col {
-            text-align: right;
-
-            p {
-                justify-content: flex-end;
-                text-align: right;
-            }
-
-            .select,
-            .input-field {
-                box-sizing: border-box;
-                display: block;
-                min-width: 0;
-                width: 100%;
-            }
-
-            .select select {
-                max-width: 100%;
-                width: 100%;
-            }
-
-            .input-field {
-                :deep(.field),
-                :deep(.control),
-                :deep(.date-picker) {
-                    max-width: 100%;
-                    width: 100%;
-                }
-            }
-        }
-
-        .site-id-value {
-            justify-content: flex-end;
-            min-width: 0;
-
-            a {
-                min-width: 0;
-                overflow-wrap: anywhere;
-            }
-        }
-    }
-}
-
-.booking-cancellation-modal {
-    width: 480px;
-    max-width: calc(100vw - 32px);
-
-    .booking-cancellation-body {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-
-        p {
-            align-self: flex-start;
-            margin: 0;
-            text-align: left;
-            width: 100%;
-        }
-    }
-
-    .booking-cancellation-reason {
-        align-items: center;
-        cursor: pointer;
-        display: flex;
-        gap: 8px;
-
-        input {
-            accent-color: var(--primary-color);
-        }
-    }
-
-    .booking-cancellation-textarea {
-        box-sizing: border-box;
-        font: inherit;
-        font-size: 16px;
-        min-height: 96px;
-        padding: 8px 12px;
-        resize: vertical;
-        width: 100%;
-    }
-
-    .booking-cancellation-actions {
-        justify-content: flex-end;
-        gap: 8px;
-    }
-
-    .booking-cancellation-cancel-button.button,
-    .booking-cancellation-cancel-button.button:hover {
-        background-color: var(--parkspot-white) !important;
-        border-color: var(--parkspot-red);
-        color: var(--parkspot-red);
-    }
-
-    @media only screen and (max-width: 480px) {
-        width: calc(100vw - 24px);
-
-        .booking-cancellation-body {
-            padding: 20px 16px;
-        }
-
-        .booking-cancellation-actions {
-            flex-wrap: wrap;
-        }
-    }
 }
 
 .site-id-modal {
@@ -1742,6 +1727,9 @@ export default {
     .table {
         display: flex;
         flex-direction: column;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
     }
 
     .header {
@@ -1750,12 +1738,18 @@ export default {
 
     .row {
         display: flex;
+        min-width: 960px;
     }
 
     .cell {
         flex: 1;
+        min-width: 100px;
         padding: 10px;
         border-bottom: 1px solid #eeeeee;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow-wrap: anywhere;
     }
 
     .status-indicator {
@@ -1799,79 +1793,65 @@ export default {
     }
 
     @media only screen and (max-width: 768px) {
-        min-width: 0;
-        width: 100%;
-
         .table {
-            gap: 16px;
-            min-width: 0;
-            width: 100%;
+            overflow-x: visible;
         }
 
-        .payment-rows {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .row.header {
+        .header {
             display: none;
         }
 
         .row {
-            border: 1px solid #eeeeee;
-            border-radius: 8px;
-            box-sizing: border-box;
-            display: grid;
-            grid-template-columns: minmax(104px, 40%) minmax(0, 1fr);
+            flex-direction: column;
             min-width: 0;
-            overflow: hidden;
             width: 100%;
+            background: var(--parkspot-white);
+            border: 1px solid var(--parkspot-border-grey);
+            border-radius: 6px;
+            margin-bottom: 12px;
+            padding: 4px 12px;
         }
 
         .cell {
-            align-items: center;
-            box-sizing: border-box;
-            display: grid;
-            gap: 8px;
-            grid-column: 1 / -1;
-            grid-template-columns: minmax(104px, 40%) minmax(0, 1fr);
+            flex: none;
+            width: 100%;
             min-width: 0;
-            overflow-wrap: anywhere;
-            padding: 8px 12px;
+            justify-content: space-between;
             text-align: right;
+            padding: 8px 0;
+            gap: 12px;
+            border-bottom: 1px solid var(--parkspot-border-grey);
+            font-size: 0.9rem;
 
             &::before {
                 content: attr(data-label);
                 font-weight: 600;
-                overflow-wrap: normal;
+                color: var(--secondary-color);
                 text-align: left;
+                flex-shrink: 0;
             }
 
-            > * {
-                max-width: 100%;
-                min-width: 0;
+            &:last-of-type {
+                border-bottom: none;
             }
         }
 
         .update-payment {
-            display: grid;
-        }
-
-        :deep(.select-wrapper),
-        :deep(.select-wrapper select) {
-            box-sizing: border-box;
-            max-width: 100%;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
             min-width: 0;
-            width: 100%;
+            padding: 8px 0;
+
+            :deep(.select),
+            :deep(select) {
+                max-width: 180px;
+            }
         }
 
         .status-indicator {
-            box-sizing: border-box;
-            max-width: 100%;
             min-width: 0;
-            padding: 4px 8px;
-            width: max-content;
+            text-align: center;
         }
 
         .payment-success,
@@ -1892,6 +1872,9 @@ export default {
     display: flex;
     flex-direction: column;
     justify-content: center;
+    flex: 1;
+    min-width: 130px;
+    padding: 6px;
 }
 
 .validation-error {
@@ -1947,5 +1930,69 @@ export default {
     font-size: 0.85rem;
     margin-top: 4px;
     font-weight: 600;
+}
+
+.booking-cancel-modal-card {
+    max-width: calc(100vw - 32px);
+    width: 480px;
+    margin: 0 auto;
+
+    .modal-card-title {
+        font-size: 1.15rem;
+        line-height: 1.3;
+        text-align: left;
+        word-break: break-word;
+    }
+}
+
+.booking-cancel-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-align: left;
+}
+
+.booking-cancel-modal-body > p {
+    margin: 0;
+}
+
+.booking-cancel-reason-option {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    gap: 8px;
+    text-align: left;
+}
+
+.booking-cancel-reason-option input {
+    accent-color: var(--primary-color);
+    flex-shrink: 0;
+}
+
+.booking-cancel-reason-textarea {
+    width: 100%;
+}
+
+.booking-cancel-modal-foot {
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+@media only screen and (max-width: 480px) {
+    .booking-cancel-modal-card {
+        .modal-card-head,
+        .modal-card-body,
+        .modal-card-foot {
+            padding: 16px;
+        }
+    }
+}
+
+.booking-cancel-modal-foot .booking-cancel-modal-dismiss-button.button,
+.booking-cancel-modal-foot .booking-cancel-modal-dismiss-button.button:hover {
+    background-color: var(--parkspot-white) !important;
+    border-color: var(--parkspot-red);
+    color: var(--parkspot-red);
 }
 </style>
