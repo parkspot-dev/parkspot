@@ -1795,6 +1795,7 @@ export default {
     @media only screen and (max-width: 768px) {
         .table {
             overflow-x: visible;
+            background: transparent;
         }
 
         .header {
@@ -1806,33 +1807,36 @@ export default {
             min-width: 0;
             width: 100%;
             background: var(--parkspot-white);
-            border: 1px solid var(--parkspot-border-grey);
-            border-radius: 6px;
-            margin-bottom: 12px;
-            padding: 4px 12px;
+            border: 1px solid #cccccc;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            padding: 16px 12px;
+            gap: 12px;
+
+            &:last-child {
+                margin-bottom: 0;
+            }
         }
 
         .cell {
             flex: none;
             width: 100%;
             min-width: 0;
+            min-height: 28px;
+            line-height: 1.4;
             justify-content: space-between;
             text-align: right;
-            padding: 8px 0;
+            padding: 0;
             gap: 12px;
-            border-bottom: 1px solid var(--parkspot-border-grey);
+            border-bottom: none;
             font-size: 0.9rem;
 
             &::before {
-                content: attr(data-label);
-                font-weight: 600;
-                color: var(--secondary-color);
+                content: attr(data-label) ':';
+                font-weight: 700;
+                color: #363636;
                 text-align: left;
                 flex-shrink: 0;
-            }
-
-            &:last-of-type {
-                border-bottom: none;
             }
         }
 
@@ -1841,7 +1845,7 @@ export default {
             align-items: center;
             justify-content: space-between;
             min-width: 0;
-            padding: 8px 0;
+            padding: 0;
 
             :deep(.select),
             :deep(select) {
@@ -1858,6 +1862,12 @@ export default {
         .payment-failed,
         .payment-pending {
             min-width: 0;
+        }
+    }
+
+    @media only screen and (max-width: 480px) {
+        .cell {
+            font-size: 0.85rem;
         }
     }
 }
