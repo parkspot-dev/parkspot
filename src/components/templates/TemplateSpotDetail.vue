@@ -899,6 +899,17 @@ export default {
 <style lang="scss">
 hr {
     width: 600px;
+
+    @media only screen and (max-width: 1024px) {
+        max-width: 100%;
+    }
+}
+
+div:has(> .spot-detail-map) {
+    @media only screen and (max-width: 1024px) {
+        display: flex;
+        flex-direction: column;
+    }
 }
 
 .spot-image-container {
@@ -925,10 +936,14 @@ hr {
     position: relative;
 
     @media only screen and (max-width: 1024px) {
-        position: absolute;
-        bottom: 0;
-        left: 50%;
-        transform: translate(-50%, 0);
+        order: 1;
+        position: relative;
+        bottom: auto;
+        left: auto;
+        transform: none;
+        display: flex;
+        justify-content: center;
+        margin: 32px 0 8px;
     }
 
     .card-position {
@@ -938,17 +953,14 @@ hr {
 
         @media only screen and (max-width: 1024px) {
             position: relative;
+            top: auto;
+            right: auto;
         }
     }
 }
 
 .rate-card-container-mobile {
     display: none;
-
-    @media only screen and (max-width: 1024px) {
-        display: block;
-        min-height: 450px;
-    }
 }
 
 .spot-detail-main-description {
@@ -1086,8 +1098,19 @@ h2 {
     }
 }
 
+@media only screen and (max-width: 1024px) {
+    .spot-detail-map + hr {
+        order: 2;
+    }
+}
+
 .spot-detail-things {
     margin-left: 20px;
+
+    @media only screen and (max-width: 1024px) {
+        order: 2;
+        margin-left: 0;
+    }
 
     h2 {
         font-size: 24px;
@@ -1107,6 +1130,10 @@ h2 {
     gap: 80px;
     justify-content: space-between;
     padding: 60px 0;
+
+    @media only screen and (max-width: 1024px) {
+        order: 2;
+    }
 }
 
 @media (max-width: 768px) {
@@ -1154,6 +1181,48 @@ h2 {
     td {
         border: 1px solid;
         padding: 5px;
+    }
+
+    @media only screen and (max-width: 768px) {
+        margin-left: 0;
+        width: 100%;
+        max-width: 100%;
+
+        .spot-detail-owner-body {
+            width: 100%;
+
+            > div:first-child {
+                width: 100%;
+                overflow-x: auto;
+            }
+        }
+
+        table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+        }
+
+        td {
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            vertical-align: middle;
+
+            &:first-child {
+                width: 34%;
+            }
+        }
+
+        .account-text {
+            min-width: 0;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+
+        .btn-group {
+            flex-wrap: wrap;
+            gap: 10px;
+        }
     }
 }
 

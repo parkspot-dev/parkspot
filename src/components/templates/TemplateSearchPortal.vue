@@ -341,7 +341,7 @@
                                 {{ statusList[props.row.Status].name }}
                             </span>
                             <AtomSelectInput
-                                :key="`${props.row.ID}-${isArchiveModalOpen}`"
+                                :key="`${props.row.ID}-${isReasonModalOpen}`"
                                 :model-value="props.row.Status"
                                 :list="statusList"
                                 :size="'is-small'"
@@ -435,7 +435,7 @@
                     v-if="!isEmpty"
                     :parking-requests="filteredParkingRequestsByDate"
                     :is-empty="isEmpty"
-                    :is-archive-modal-open="isArchiveModalOpen"
+                    :is-reason-modal-open="isReasonModalOpen"
                     :is-admin="isAdmin"
                     :is-assign-disabled="isAssignDisabled"
                     :new-comment-map="newCommentMap"
@@ -529,53 +529,52 @@
     </div>
 
     <b-modal
-        v-model="isArchiveModalOpen"
+        v-model="isReasonModalOpen"
         has-modal-card
         trap-focus
         :destroy-on-hide="false"
     >
-        <div class="modal-card archive-modal-card">
+        <div class="modal-card reason-modal-card">
             <header class="modal-card-head">
                 <p class="modal-card-title">
-                    Archive request: {{ selectedArchiveRow?.Name }}
+                    {{ reasonActionLabel }} request:
+                    {{ selectedReasonRow?.Name }}
                 </p>
             </header>
-            <section class="modal-card-body archive-modal-body">
+            <section class="modal-card-body reason-modal-body">
                 <p>Reason:</p>
                 <label
-                    v-for="reason in archiveReasonOptions"
+                    v-for="reason in currentReasonOptions"
                     :key="reason"
-                    class="archive-reason-option"
+                    class="reason-option"
                 >
                     <input
                         type="checkbox"
-                        :checked="selectedArchiveReasons.includes(reason)"
-                        @change="
-                            toggleArchiveReason(reason, $event.target.checked)
-                        "
+                        :checked="selectedReasons.includes(reason)"
+                        @change="toggleReason(reason, $event.target.checked)"
                     />
                     <span>{{ reason }}</span>
                 </label>
                 <AtomTextarea
-                    v-model="archiveReason"
+                    v-model="requestReason"
                     :row-no="4"
                     :size="'is-small'"
-                    :placeholder="'Enter archive reason...'"
-                    class="archive-reason-textarea"
+                    :placeholder="`Enter ${reasonActionLabel.toLowerCase()} reason...`"
+                    class="reason-textarea"
                 />
             </section>
-            <footer class="modal-card-foot archive-modal-foot">
+            <footer class="modal-card-foot reason-modal-foot">
                 <AtomButton
                     outlined
                     type="is-danger"
-                    class="archive-cancel-button"
-                    @btn-click="closeArchiveModal"
+                    class="reason-cancel-button"
+                    @btn-click="closeReasonModal"
                 >
                     Cancel
                 </AtomButton>
                 <AtomButton
-                    :disabled="!archiveReason.trim()"
-                    @btn-click="submitArchive"
+                    :disabled="!requestReason.trim()"
+                    @btn-click="submitReason"
                 >
                     Submit
                 </AtomButton>
@@ -666,15 +665,21 @@ export default {
             },
             oldComments: '',
             isOpen: false,
-            // Controls whether the archive reason modal is displayed.
-            isArchiveModalOpen: false,
-            selectedArchiveRow: null,
-            archiveReason: '',
-            selectedArchiveReasons: [],
+            // Controls whether the request reason modal is displayed.
+            isReasonModalOpen: false,
+            selectedReasonRow: null,
+            selectedRequestStatus: null,
+            reasonActionLabel: '',
+            requestReason: '',
+            selectedReasons: [],
             archiveReasonOptions: [
                 'User is not responding',
                 'User has found a parking spot',
                 'Request is a duplicate',
+            ],
+            spotDeniedReasonOptions: [
+                'Rate issue',
+                'Distance issue',
             ],
             selectedRow: {},
             newComment: '',
@@ -916,12 +921,20 @@ export default {
                 status = foundStatus.id;
             }
 
-            if (status === ParkingRequestStatus.RequestArchive) {
+            if (
+                status === ParkingRequestStatus.RequestArchive ||
+                status === ParkingRequestStatus.RequestSpotDenied
+            ) {
                 this.isOpen = false;
-                this.selectedArchiveRow = spotData;
-                this.archiveReason = '';
-                this.selectedArchiveReasons = [];
-                this.isArchiveModalOpen = true;
+                this.selectedReasonRow = spotData;
+                this.selectedRequestStatus = status;
+                this.reasonActionLabel =
+                    status === ParkingRequestStatus.RequestSpotDenied
+                        ? 'Spot Denied'
+                        : 'Archive';
+                this.requestReason = '';
+                this.selectedReasons = [];
+                this.isReasonModalOpen = true;
                 return;
             }
 
@@ -929,50 +942,56 @@ export default {
             this.$emit('updateRequest', spotData);
         },
 
-        toggleArchiveReason(reason, isSelected) {
-            const reasons = this.archiveReason
+        toggleReason(reason, isSelected) {
+            const reasons = this.requestReason
                 .split('\n')
                 .filter((line) => line.trim());
 
             if (isSelected) {
                 if (!reasons.includes(reason)) reasons.push(reason);
-                if (!this.selectedArchiveReasons.includes(reason)) {
-                    this.selectedArchiveReasons.push(reason);
+                if (!this.selectedReasons.includes(reason)) {
+                    this.selectedReasons.push(reason);
                 }
             } else {
-                this.archiveReason = reasons
+                this.requestReason = reasons
                     .filter((line) => line !== reason)
                     .join('\n');
-                this.selectedArchiveReasons =
-                    this.selectedArchiveReasons.filter(
-                        (selectedReason) => selectedReason !== reason,
-                    );
+                this.selectedReasons = this.selectedReasons.filter(
+                    (selectedReason) => selectedReason !== reason,
+                );
                 return;
             }
 
-            this.archiveReason = reasons.join('\n');
+            this.requestReason = reasons.join('\n');
         },
 
-        submitArchive() {
-            const reason = this.archiveReason.trim();
-            if (!reason || !this.selectedArchiveRow) return;
+        submitReason() {
+            const reason = this.requestReason.trim();
+            if (!reason || !this.selectedReasonRow) return;
 
-            const row = this.selectedArchiveRow;
+            const row = this.selectedReasonRow;
             const commentDate = this.formatDate(new Date(), 'D/MM');
-            const archiveComment = `archive reason : ${reason} [${commentDate}]`;
+            const reasonLabel =
+                this.selectedRequestStatus ===
+                ParkingRequestStatus.RequestSpotDenied
+                    ? 'spot denied reason'
+                    : 'archive reason';
+            const reasonComment = `${reasonLabel} : ${reason} [${commentDate}]`;
             row.Comments = row.Comments
-                ? `${row.Comments}\n${archiveComment}`
-                : archiveComment;
-            row.Status = ParkingRequestStatus.RequestArchive;
+                ? `${row.Comments}\n${reasonComment}`
+                : reasonComment;
+            row.Status = this.selectedRequestStatus;
             this.$emit('updateRequest', row);
-            this.closeArchiveModal();
+            this.closeReasonModal();
         },
 
-        closeArchiveModal() {
-            this.isArchiveModalOpen = false;
-            this.selectedArchiveRow = null;
-            this.archiveReason = '';
-            this.selectedArchiveReasons = [];
+        closeReasonModal() {
+            this.isReasonModalOpen = false;
+            this.selectedReasonRow = null;
+            this.selectedRequestStatus = null;
+            this.reasonActionLabel = '';
+            this.requestReason = '';
+            this.selectedReasons = [];
         },
 
         updateLatLng(spotData, latlng) {
@@ -1407,43 +1426,43 @@ $portal-font-size: 13px;
     }
 }
 
-.archive-modal-card {
+.reason-modal-card {
     max-width: calc(100vw - 32px);
     width: 480px;
 }
 
-.archive-modal-body {
+.reason-modal-body {
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
-.archive-modal-body > p {
+.reason-modal-body > p {
     margin: 0;
 }
 
-.archive-reason-option {
+.reason-option {
     align-items: center;
     cursor: pointer;
     display: flex;
     gap: 8px;
 }
 
-.archive-reason-option input {
+.reason-option input {
     accent-color: var(--primary-color);
 }
 
-.archive-reason-textarea {
+.reason-textarea {
     width: 100%;
 }
 
-.archive-modal-foot {
+.reason-modal-foot {
     justify-content: flex-end;
     gap: 8px;
 }
 
-.archive-modal-foot .archive-cancel-button.button,
-.archive-modal-foot .archive-cancel-button.button:hover {
+.reason-modal-foot .reason-cancel-button.button,
+.reason-modal-foot .reason-cancel-button.button:hover {
     background-color: var(--parkspot-white) !important;
     border-color: var(--parkspot-red);
     color: var(--parkspot-red);
