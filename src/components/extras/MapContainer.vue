@@ -59,6 +59,7 @@ export default {
             marker: null, // marker for location
             markers: [],
             mapUnavailable: false,
+            resizeObserver: null,
         };
     },
     computed: {
@@ -89,6 +90,10 @@ export default {
     },
 
     unmounted() {
+        if (this.resizeObserver) {
+            this.resizeObserver.disconnect();
+            this.resizeObserver = null;
+        }
         // Without this, re-mounting MapContainer into the same #map
         // container (e.g. on pagination) leaks the previous Mapbox GL
         // instance and triggers "map re-initialization into a non-empty
@@ -150,6 +155,17 @@ export default {
                     ...this.mapConfig,
                     container,
                 });
+
+                this.map.on?.('load', () => {
+                    this.map?.resize?.();
+                });
+
+                if (typeof ResizeObserver !== 'undefined') {
+                    this.resizeObserver = new ResizeObserver(() => {
+                        this.map?.resize?.();
+                    });
+                    this.resizeObserver.observe(container);
+                }
 
                 // Missing sprite images (e.g. a style referencing an image that
                 // was never registered) otherwise spam the console; swallow
@@ -400,7 +416,8 @@ export default {
 /* stylelint-disable-next-line selector-max-id */
 #map {
     width: 100%;
-    height: 550px;
+    height: 100%;
+    min-height: 550px;
 }
 
 .map-unavailable {
