@@ -1159,16 +1159,6 @@ export default {
             }
 
             if (updatedArray.length > 0) {
-                if (
-                    this.editField === 'Booking Details' &&
-                    Number(this.currBookingDetails?.Booking?.Status) ===
-                        BookingStatus.BookingCancelled &&
-                    Number(this.initialActiveBookingDetails?.Status) !==
-                        BookingStatus.BookingCancelled
-                ) {
-                    this.openBookingCancelModal(updatedArray);
-                    return;
-                }
                 this.submitBookingUpdate(updatedArray);
             }
 

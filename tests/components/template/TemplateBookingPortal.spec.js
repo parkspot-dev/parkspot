@@ -644,12 +644,12 @@ describe('TemplateBookingPortal.vue', () => {
         agentWrapper.vm.editField = 'Booking Details';
         agentWrapper.vm.currBookingDetails.Booking.VOKYCStatus =
             KYCStatus.Pending;
-        agentWrapper.vm.currBookingDetails.Booking.Status =
-            BookingStatus.BookingCancelled;
 
         await agentWrapper.vm.$nextTick();
 
-        agentWrapper.vm.saveField();
+        await agentWrapper
+            .find('select')
+            .setValue(String(BookingStatus.BookingCancelled));
 
         expect(agentWrapper.vm.isBookingCancelModalOpen).toBe(true);
         expect(agentWrapper.emitted('update-booking-details')).toBeFalsy();
@@ -707,11 +707,11 @@ describe('TemplateBookingPortal.vue', () => {
 
     it('appends cancellation reason to Remark and emits update on submit', async () => {
         wrapper.vm.editField = 'Booking Details';
-        wrapper.vm.currBookingDetails.Booking.Status =
-            BookingStatus.BookingCancelled;
         await wrapper.vm.$nextTick();
 
-        wrapper.vm.saveField();
+        await wrapper
+            .find('select')
+            .setValue(String(BookingStatus.BookingCancelled));
         expect(wrapper.vm.isBookingCancelModalOpen).toBe(true);
 
         wrapper.vm.toggleBookingCancelReason('SO purchased vehicle', true);
@@ -729,11 +729,11 @@ describe('TemplateBookingPortal.vue', () => {
 
     it('resets modal state and restores status when cancel modal is closed', async () => {
         wrapper.vm.editField = 'Booking Details';
-        wrapper.vm.currBookingDetails.Booking.Status =
-            BookingStatus.BookingCancelled;
         await wrapper.vm.$nextTick();
 
-        wrapper.vm.saveField();
+        await wrapper
+            .find('select')
+            .setValue(String(BookingStatus.BookingCancelled));
         wrapper.vm.toggleBookingCancelReason('Expected short term', true);
         wrapper.vm.closeBookingCancelModal();
 
