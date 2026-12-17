@@ -136,30 +136,33 @@ export default {
 @media (max-width: 768px) {
     .dialog-content {
         max-width: 400px;
-        padding: 36px;
-        width: 40%;
+        padding: 24px;
+        width: 90%;
     }
 
     .refund-row {
         align-items: center;
         flex-direction: row;
-        margin-bottom: 4%;
+        gap: 12px;
+        margin-bottom: 16px;
     }
 
     .refund-row label {
-        font-size: 1.1rem;
+        font-size: 1rem;
         margin-bottom: 0;
-        margin-right: 16px;
+        margin-right: 0;
+        white-space: nowrap;
         width: auto;
     }
 
-    .refund-row .b-input {
-        flex-grow: 1;
-        width: auto;
+    .refund-row :deep(.control) {
+        flex: 1;
+        min-width: 0;
     }
 
     .security-deposit-row {
         margin-bottom: 16px;
+        margin-top: 16px;
     }
 }
 </style> 
