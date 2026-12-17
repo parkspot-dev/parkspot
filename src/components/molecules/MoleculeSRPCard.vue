@@ -1,15 +1,17 @@
 <template>
     <div ref="cardRoot" class="custom-card" @click="onDetails">
         <div class="card-primary">
-            <div>
-                <div class="card-title">
-                    <p>
-                        {{ spot.Name }}
-                    </p>
+            <div class="card-info">
+                <div class="card-header-row">
+                    <div class="card-title">
+                        <p>
+                            {{ spot.Name }}
+                        </p>
+                    </div>
+                    <b-tag type="is-success" class="card-rating">
+                        {{ spot.Rating }} <span>★</span>
+                    </b-tag>
                 </div>
-                <b-tag type="is-success">
-                    {{ spot.Rating }} <span>★</span>
-                </b-tag>
 
                 <div class="card-location">
                     <span class="location-icon">
@@ -29,11 +31,12 @@
 
         <div class="card-secondary">
             <div class="card-rate">
-                <p>
+                <p class="rate-text">
                     <span class="rate-icon">
                         <AtomIcon :icon="'tag'"></AtomIcon>
                     </span>
-                    <span> ₹ {{ spot.Rate }}/{{ spot.RentUnit }} </span>
+                    <span class="rate-amount">₹ {{ spot.Rate }}</span>
+                    <span class="rate-unit">/{{ spot.RentUnit }}</span>
                 </p>
             </div>
 
@@ -82,75 +85,80 @@ export default {
 
 <style lang="scss" scoped>
 .custom-card {
-    position: relative;
-    overflow: hidden;
-    padding: 1rem;
-    max-width: 500px;
+    background: var(--parkspot-white);
+    border: 1px solid var(--parkspot-border-grey);
     border-radius: var(--border-default);
-    box-shadow: 0 0.5em 1em -0.125em rgb(10, 10, 10, 10%),
-        0 0 0 1px rgb(10, 10, 10, 20%);
-    transition: transform 0.3s ease;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     cursor: pointer;
+    max-width: 500px;
+    overflow: hidden;
+    padding: 1.1rem 1.2rem;
+    position: relative;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
 
     &:hover {
-        transform: scale(1.03);
-
-        &::before {
-            content: '';
-            position: absolute;
-            bottom: 25%;
-            left: 0.25px;
-            width: 2px;
-            height: 50%;
-            background: var(--secondary-color);
-        }
-
-        &::after {
-            content: '';
-            position: absolute;
-            right: 0.25px;
-            bottom: 25%;
-            width: 2px;
-            height: 50%;
-            background: var(--secondary-color);
-        }
+        border-color: var(--secondary-color);
+        box-shadow: 0 8px 20px rgba(0, 133, 173, 0.14);
+        transform: translateY(-2px);
     }
 
     .card-primary {
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
         align-items: flex-start;
+        display: flex;
+        gap: 12px;
+        justify-content: space-between;
+    }
+
+    .card-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .card-header-row {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
     }
 
     .card-secondary {
+        align-items: center;
+        border-top: 1px solid var(--parkspot-border-grey);
         display: flex;
         justify-content: space-between;
-        margin-top: 14px;
+        margin-top: 0.85rem;
+        padding-top: 0.75rem;
     }
 
     .card-title {
+        color: var(--parkspot-black);
         /* stylelint-disable-next-line value-no-vendor-prefix */
         display: -webkit-box;
+        font-size: 16px;
+        font-weight: var(--bold-font);
         overflow: hidden;
-        font-size: 15px;
-        font-weight: 500;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 1;
     }
 
     .card-location {
-        position: relative;
-        display: flex;
-        align-items: center;
-        margin-top: 10px;
-        font-size: 12px;
-        gap: 5px;
-        line-height: 1.1;
+        align-items: flex-start;
         color: var(--parkspot-muted-black);
+        display: flex;
+        font-size: 13px;
+        gap: 6px;
+        line-height: 1.35;
+        margin-top: 8px;
+        position: relative;
 
         .location-icon {
+            color: var(--secondary-color);
+            flex-shrink: 0;
             font-size: 16px;
+            margin-top: 1px;
         }
 
         .location-text {
@@ -158,8 +166,8 @@ export default {
             /* stylelint-disable-next-line value-no-vendor-prefix */
             display: -webkit-box;
             -webkit-line-clamp: 2;
+            font-size: 13px;
             overflow: hidden;
-            font-size: 12px;
             word-wrap: break-word;
         }
     }
@@ -169,19 +177,18 @@ export default {
     }
 
     .card-distance {
-        padding: 0.75rem;
-        width: 58px;
+        background-color: var(--parkspot-status-pending-bg);
         border-radius: var(--border-default);
+        flex-shrink: 0;
+        padding: 5px 10px;
         text-align: center;
-        background-color: rgb(214, 253, 255);
-        grid-column: 5 / 7;
-        grid-row: 1 / 3;
+        white-space: nowrap;
     }
 
     .distance-text {
-        line-height: var(--lh-small);
-        font-size: 14px;
+        font-size: 12px;
         font-weight: var(--bold-font);
+        line-height: 1.2;
     }
 
     .text-color {
@@ -189,19 +196,41 @@ export default {
     }
 
     .card-rate {
-        display: flex;
         align-items: center;
-        font-weight: var(--bold-font);
-        gap: 10px;
+        display: flex;
+
+        .rate-text {
+            align-items: baseline;
+            display: flex;
+            gap: 4px;
+        }
+
+        .rate-amount {
+            color: var(--parkspot-black);
+            font-size: 16px;
+            font-weight: var(--bold-font);
+        }
+
+        .rate-unit {
+            color: var(--parkspot-muted-grey);
+            font-size: 12px;
+            font-weight: var(--semi-bold-font);
+        }
     }
 
     .rate-icon {
-        color: #85bb65;
+        color: var(--parkspot-green);
+        margin-right: 2px;
     }
 
     .card-spot-red {
+        background-color: var(--parkspot-status-failed-bg);
+        border-radius: 999px;
+        color: var(--parkspot-red);
+        display: inline-block;
+        font-size: 12px;
         font-weight: var(--bold-font);
-        color: #cc3636;
+        padding: 3px 10px;
     }
 
     .card-spot-green {

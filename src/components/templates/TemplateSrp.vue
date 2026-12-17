@@ -9,21 +9,60 @@
             {location} | ParkSpot" or the generic fallback).
         -->
         <h1 class="sr-only">{{ headline }}</h1>
-        <div class="srp-lists">
-            <div class="srp-control">
-                <SearchInput
-                    class="map-search"
-                    @changed="onChange"
-                ></SearchInput>
-            </div>
-            <!-- Filters -->
-            <div class="filter-dropdown" @click="showFilters">
-                <div>Filters</div>
-                <div
-                    class="material-symbols-outlined"
-                    :class="{ rotate: isFilterContainerOpen }"
-                >
-                    keyboard_arrow_down
+        <div class="srp-control">
+            <SearchInput
+                class="map-search"
+                @changed="onChange"
+            ></SearchInput>
+        </div>
+        <div class="srp-top-bar">
+            <div class="srp-results-heading">
+                <div class="spots-found-summary">
+                    <span class="material-symbols-outlined spots-found-icon">
+                        local_parking
+                    </span>
+                    <span class="spots-found-count">{{
+                        filteredSpots.length
+                    }}</span>
+                    <span class="spots-found-label">
+                        {{
+                            filteredSpots.length === 1
+                                ? 'Parking spot ready near you'
+                                : 'Parking spots ready near you'
+                        }}
+                    </span>
+                </div>
+                <div class="filter-sort-group">
+                    <div
+                        class="filter-dropdown"
+                        :class="{ active: isFilterContainerOpen }"
+                        @click="showFilters"
+                    >
+                        <span class="material-symbols-outlined filter-icon">
+                            tune
+                        </span>
+                        <span>Filters</span>
+                        <span
+                            class="material-symbols-outlined arrow-icon"
+                            :class="{ rotate: isFilterContainerOpen }"
+                        >
+                            keyboard_arrow_down
+                        </span>
+                    </div>
+                    <div class="sort">
+                        <div class="text">Sort By:</div>
+                        <div class="sort-dropdown">
+                            <FilterDropdown
+                                :options="sortFilterOptions"
+                                :searchable="false"
+                                :selected-value="selectedSort.name"
+                                :removable="false"
+                                label="Select"
+                                @remove="removeFilter('rent')"
+                                @update="sortFilteredResults($event, 'asc')"
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
             <div v-if="isFilterContainerOpen" class="filters">
@@ -54,48 +93,53 @@
                     @update="handleStatusFilter('status', $event)"
                 />
             </div>
-            <div class="srp-results-heading">
-                <p>
-                    Spots found:
-                    <strong>
-                        <b-tag type="is-light">
-                            {{ filteredSpots.length }}
-                        </b-tag>
-                    </strong>
-                </p>
-                <div class="sort">
-                    <div class="text">Sort By:</div>
-                    <div class="sort-dropdown">
-                        <FilterDropdown
-                            :options="sortFilterOptions"
-                            :searchable="false"
-                            :selected-value="selectedSort.name"
-                            :removable="false"
-                            label="Select"
-                            @remove="removeFilter('rent')"
-                            @update="sortFilteredResults($event, 'asc')"
-                        />
+        </div>
+        <div class="srp-main">
+            <div class="srp-lists">
+                <div
+                    v-if="filteredSpots && filteredSpots.length > 0"
+                    class="srp-list-items"
+                >
+                    <MoleculeSRPCard
+                        v-for="spot in filteredSpots"
+                        :ref="(el) => registerCardRef(el, spot)"
+                        :key="spot.ID"
+                        :spot="spot"
+                        @on-details="details(spot)"
+                    ></MoleculeSRPCard>
+                </div>
+                <div v-else class="srp-empty-state">
+                    <div class="empty-icon-wrap">
+                        <span class="material-symbols-outlined empty-icon">
+                            location_off
+                        </span>
                     </div>
+                    <h2 class="empty-title">No parking spots found</h2>
+                    <p class="empty-subtitle">
+                        {{
+                            hasActiveFilters
+                                ? 'No spots match your current filters. Try clearing filters or searching another area.'
+                                : 'We could not find any parking spots here yet. Try searching a nearby area above.'
+                        }}
+                    </p>
+                    <button
+                        v-if="hasActiveFilters"
+                        type="button"
+                        class="empty-reset-btn"
+                        @click="resetAllFilters"
+                    >
+                        Reset Filters
+                    </button>
                 </div>
             </div>
-            <hr />
-            <div class="srp-list-items">
-                <MoleculeSRPCard
-                    v-for="spot in filteredSpots"
-                    :ref="(el) => registerCardRef(el, spot)"
-                    :key="spot.ID"
-                    :spot="spot"
-                    @on-details="details(spot)"
-                ></MoleculeSRPCard>
+            <div class="srp-map">
+                <MapContainer
+                    :key="reRender"
+                    :center="center"
+                    :spots-list="spots"
+                    class="map-container"
+                ></MapContainer>
             </div>
-        </div>
-        <div class="srp-map">
-            <MapContainer
-                :key="reRender"
-                :center="center"
-                :spots-list="spots"
-                class="map-container"
-            ></MapContainer>
         </div>
     </div>
 </template>
@@ -185,6 +229,13 @@ export default {
             'filteredSpots',
             'selectedSort',
         ]),
+        hasActiveFilters() {
+            return Boolean(
+                this.filterSelectedValues.distance ||
+                    this.filterSelectedValues.rent ||
+                    this.filterSelectedValues.status,
+            );
+        },
     },
     created() {
         this.filterManager = new FilterManager(this.$store, this);
@@ -261,6 +312,13 @@ export default {
         showFilters() {
             this.isFilterContainerOpen = !this.isFilterContainerOpen;
         },
+        resetAllFilters() {
+            ['distance', 'rent', 'status'].forEach((key) => {
+                if (this.filterSelectedValues[key]) {
+                    this.removeFilter(key);
+                }
+            });
+        },
         registerCardRef(componentInstance, spot) {
             // Vue's `:ref="(el) => ..."` callback fires with `null` on
             // unmount; ignore those so we never feed nulls to the
@@ -283,45 +341,147 @@ export default {
 <style lang="scss" scoped>
 .srp-container {
     display: flex;
-    gap: 2rem;
-    padding-left: 3rem;
-    height: 90vh;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.25rem 2rem 2rem;
+    width: 100%;
 
     .srp-control {
         display: flex;
-        gap: 10px;
-        margin-top: 10px;
-        margin-bottom: 24px;
+        justify-content: center;
+        width: 100%;
+
         .map-search {
+            max-width: 720px;
             width: 100%;
         }
     }
 
-    .filter-dropdown {
-        border-bottom: 3px solid #f5f5f5;
-        color: var(--parkspot-black);
-        cursor: pointer;
-        display: flex;
-        justify-content: space-between;
-        padding-bottom: 4px;
-        text-align: left;
+    .srp-top-bar {
+        background: var(--parkspot-white);
+        border: 1px solid var(--parkspot-border-grey);
+        border-radius: var(--border-default);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+        padding: 0.65rem 1.25rem;
         width: 100%;
-    }
 
-    .filters {
-        animation: fadeInTop 0.5s ease-in-out;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 16px;
-        margin-top: 12px;
-        min-height: 44px;
-        position: relative;
+        .srp-results-heading {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: space-between;
+            min-height: 40px;
+
+            .spots-found-summary {
+                align-items: center;
+                display: inline-flex;
+                gap: 8px;
+
+                .spots-found-icon {
+                    background-color: var(--parkspot-status-pending-bg);
+                    border-radius: var(--border-default);
+                    color: var(--secondary-color);
+                    font-size: 18px;
+                    padding: 5px;
+                }
+
+                .spots-found-count {
+                    color: var(--parkspot-black);
+                    font-size: 16px;
+                    font-weight: var(--bold-font);
+                    line-height: 1;
+                }
+
+                .spots-found-label {
+                    color: var(--parkspot-muted-black);
+                    font-size: 14px;
+                    font-weight: var(--semi-bold-font);
+                }
+            }
+
+            .filter-sort-group {
+                align-items: center;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 1rem;
+            }
+
+            .filter-dropdown {
+                align-items: center;
+                background-color: var(--parkspot-white);
+                border: 1px solid var(--parkspot-border-grey);
+                border-radius: 16px;
+                color: var(--parkspot-black);
+                cursor: pointer;
+                display: flex;
+                font-size: 13px;
+                font-weight: var(--semi-bold-font);
+                gap: 6px;
+                padding: 5px 12px;
+                transition:
+                    background-color 0.2s ease,
+                    border-color 0.2s ease;
+                user-select: none;
+                width: auto;
+
+                .filter-icon,
+                .arrow-icon {
+                    color: var(--parkspot-black);
+                    font-size: 18px;
+                }
+
+                &:hover {
+                    background-color: var(--parkspot-status-pending-bg);
+                    border-color: var(--secondary-color);
+                }
+
+                &.active {
+                    border-color: var(--secondary-color);
+                    background-color: var(--parkspot-status-pending-bg);
+                }
+            }
+
+            .sort {
+                align-items: center;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                position: relative;
+
+                .sort-dropdown {
+                    align-items: center;
+                    display: flex;
+                    justify-content: center;
+                }
+
+                .text {
+                    align-items: center;
+                    color: var(--parkspot-muted-black);
+                    display: flex;
+                    font-size: 13px;
+                    font-weight: var(--semi-bold-font);
+                    justify-content: center;
+                }
+            }
+        }
+
+        .filters {
+            animation: fadeInTop 0.25s ease-out;
+            border-top: 1px solid var(--parkspot-border-grey);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 10px;
+            padding-top: 12px;
+            position: relative;
+        }
     }
 
     @keyframes fadeInTop {
         0% {
             opacity: 0;
-            transform: translateY(-20px);
+            transform: translateY(-8px);
         }
         100% {
             opacity: 1;
@@ -329,162 +489,164 @@ export default {
         }
     }
 
+    .srp-main {
+        align-items: stretch;
+        display: flex;
+        gap: 1.25rem;
+        width: 100%;
+    }
+
     .srp-lists {
-        flex: 20%;
-        padding-bottom: 2rem;
+        flex: 0 0 460px;
+        max-width: 100%;
+    }
 
-        .srp-results-heading {
+    .srp-empty-state {
+        align-items: center;
+        background: var(--parkspot-white);
+        border: 1px solid var(--parkspot-border-grey);
+        border-radius: var(--border-default);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 2.5rem 1.5rem;
+        text-align: center;
+
+        .empty-icon-wrap {
             align-items: center;
+            background-color: var(--parkspot-status-pending-bg);
+            border-radius: 50%;
             display: flex;
-            justify-content: space-between;
-            min-height: 44px;
-            padding-bottom: 8px 0;
-            span {
-                color: rgb(151, 149, 149);
-            }
+            height: 56px;
+            justify-content: center;
+            width: 56px;
 
-            .sort {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 16px;
-                min-height: 44px;
-                position: relative;
-
-                .sort-dropdown {
-                    align-items: center;
-                    display: flex;
-                    justify-content: center;
-                    padding: 8px 0;
-                }
-
-                .text {
-                    align-items: center;
-                    display: flex;
-                    justify-content: center;
-                }
+            .empty-icon {
+                color: var(--secondary-color);
+                font-size: 28px;
             }
         }
 
-        hr {
-            margin-top: 0px;
+        .empty-title {
+            color: var(--parkspot-black);
+            font-size: 18px;
+            font-weight: var(--bold-font);
+            margin: 4px 0 0;
+        }
+
+        .empty-subtitle {
+            color: var(--parkspot-muted-grey);
+            font-size: 13px;
+            line-height: 1.5;
+            margin: 0;
+            max-width: 320px;
+        }
+
+        .empty-reset-btn {
+            background-color: var(--secondary-color);
+            border: none;
+            border-radius: var(--border-default);
+            color: var(--parkspot-white);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: var(--bold-font);
+            margin-top: 6px;
+            padding: 8px 18px;
+            transition: opacity 0.2s ease;
+
+            &:hover {
+                opacity: 0.9;
+            }
         }
     }
 
     .srp-list-items {
-        /* scroll bar width, for use in mask calculations */
-        --scrollbar-width: 8px;
-
-        /* mask fade distance, for use in mask calculations */
-        --mask-height: 32px;
-
-        /* The CSS mask */
-        /* The content mask is a linear gradient from top to bottom */
-        --mask-image-content: linear-gradient(
-            to bottom,
-            transparent,
-            var(--parkspot-black) var(--mask-height),
-            var(--parkspot-black) calc(100% - var(--mask-height)),
-            transparent
-        );
-
-        /* Here we scale the content gradient to the width of the container
-      minus the scrollbar width. The height is the full container height */
-        --mask-size-content: calc(100% - var(--scrollbar-width)) 100%;
-
-        /* The scrollbar mask is a black pixel */
-        --mask-image-scrollbar: linear-gradient(
-            var(--parkspot-black),
-            var(--parkspot-black)
-        );
-
-        /* The width of our black pixel is the width of the scrollbar.
-      The height is the full container height */
-        --mask-size-scrollbar: var(--scrollbar-width) 100%;
-
-        /* If content exceeds height of container, overflow! */
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        max-height: 68vh;
         overflow-y: auto;
+        padding: 2px 6px 12px 2px;
+        width: 100%;
 
-        /* Keep some space between content and scrollbar */
-        padding-right: 4px;
+        &::-webkit-scrollbar {
+            width: 5px;
+        }
 
-        /* Need to make sure container has bottom space,
-      otherwise content at the bottom is always faded out */
-        padding-bottom: var(--mask-height);
-        height: 70vh;
+        &::-webkit-scrollbar-track {
+            border-radius: 10px;
+            box-shadow: inset 0 0 5px var(--parkspot-border-grey);
+        }
 
-        /* Apply the mask image and mask size variables */
-        mask-image: var(--mask-image-content), var(--mask-image-scrollbar);
-        mask-size: var(--mask-size-content), var(--mask-size-scrollbar);
+        &::-webkit-scrollbar-thumb {
+            background: var(--secondary-color);
+            border-radius: 10px;
+        }
 
-        /* Position the content gradient in the top left, and the
-      scroll gradient in the top right */
-        mask-position:
-            0 0,
-            100% 0;
-
-        /* We don't repeat our mask images */
-        mask-repeat: no-repeat, no-repeat;
-    }
-
-    /* custom scroll design */
-    ::-webkit-scrollbar {
-        width: 5px;
-    }
-
-    ::-webkit-scrollbar-track {
-        border-radius: 10px;
-        box-shadow: inset 0 0 5px rgb(202, 201, 201);
-    }
-
-    ::-webkit-scrollbar-thumb {
-        border-radius: 10px;
-        background: var(--secondary-color);
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-        background: rgb(0, 88, 114);
+        &::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary-color);
+        }
     }
 
     .srp-map {
-        flex: 50%;
+        border: 1px solid var(--parkspot-border-grey);
+        border-radius: var(--border-default);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        display: flex;
+        flex: 1;
+        height: 68vh;
+        min-height: 550px;
+        overflow: hidden;
+        width: 100%;
     }
 
-    .map-container {
+    .map-container,
+    :deep(#map) {
+        flex: 1;
+        height: 100% !important;
+        min-height: 100% !important;
         position: relative;
-        height: 100%;
+        width: 100%;
     }
 }
 
 .rotate {
     transform: rotate(180deg);
-    transition: 1s;
+    transition: transform 0.25s ease;
 }
 
 @media only screen and (max-width: 1024px) {
     .srp-container {
+        padding: 1.25rem 2rem 2rem;
+    }
+
+    .srp-container .srp-main {
         flex-direction: column-reverse;
-        padding-left: 0;
-        height: unset;
     }
 
-    .srp-lists {
-        padding: 2rem 8rem;
+    .srp-container .srp-lists {
+        flex: none;
+        width: 100%;
     }
 
-    .map-container {
-        height: 50vh;
+    .srp-container .srp-list-items {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        max-height: none;
+        overflow-y: visible;
+        padding: 0;
     }
 
-    .map-search {
-        top: 10%;
-        left: 5%;
-        width: 50vw;
+    .srp-container .srp-map {
+        height: auto;
+        min-height: 500px;
     }
 }
 
 @media only screen and (max-width: 700px) {
-    .srp-lists {
-        padding: 2rem 4rem;
+    .srp-container {
+        padding: 1rem 1.5rem 2rem;
     }
 }
 
@@ -512,8 +674,12 @@ export default {
 }
 
 @media only screen and (max-width: 500px) {
-    .srp-lists {
-        padding: 2rem 1rem;
+    .srp-container {
+        padding: 1rem 1rem 2rem;
+    }
+
+    .srp-container .srp-list-items {
+        grid-template-columns: 1fr;
     }
 }
 </style>

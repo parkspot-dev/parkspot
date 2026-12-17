@@ -139,7 +139,7 @@ describe('TemplateSrp.vue - Complete Test Suite', () => {
     it('filter dropdown events call corresponding FilterManager methods', async () => {
         await wrapper.find('.filter-dropdown').trigger('click');
         await flushPromises();
-        const dropdown = wrapper.find('.filter-dropdown-stub');
+        const dropdown = wrapper.find('.filters .filter-dropdown-stub');
         await dropdown.find('button').trigger('click');
         expect(mockFilterManagerInstance.addFilter).toHaveBeenCalled();
     });
