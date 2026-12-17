@@ -639,8 +639,10 @@ export default {
     }
 
     .srp-container .srp-map {
-        height: auto;
-        min-height: 500px;
+        flex: none;
+        height: 450px;
+        min-height: 450px;
+        width: 100%;
     }
 }
 
@@ -651,6 +653,11 @@ export default {
 }
 
 @media (max-width: 600px) {
+    .srp-container .srp-map {
+        height: 380px;
+        min-height: 380px;
+    }
+
     .srp-results-heading {
         flex-direction: column;
         align-items: flex-start;
