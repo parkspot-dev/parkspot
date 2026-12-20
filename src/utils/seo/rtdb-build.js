@@ -25,7 +25,13 @@
 // is intentionally NOT populated with an empty object on failure — that
 // would silently mask a network outage as an empty SEO catalogue.
 
-const DB_BASE = 'https://parkspot-a4313-default-rtdb.firebaseio.com';
+const viteEnv =
+    typeof import.meta !== 'undefined' ? import.meta.env : undefined;
+const DB_BASE =
+    (typeof process !== 'undefined' &&
+        process.env?.VITE_FIREBASE_DATABASE_URL) ||
+    viteEnv?.VITE_FIREBASE_DATABASE_URL ||
+    'https://parkspot-a4313-default-rtdb.firebaseio.com';
 
 // City-name set used to split the flat slug list into per-city buckets.
 // Adjust when a new city ships.
