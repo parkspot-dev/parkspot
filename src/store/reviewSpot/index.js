@@ -437,7 +437,7 @@ const actions = {
     },
 
     // saveForm validates form data for errors and updates the spot request data on the backend (for temporary saving or drafts)
-    async saveForm({ dispatch, commit }) {
+    async saveForm({ state, dispatch, commit }) {
         let response;
         commit('set-loading', true);
         if (
@@ -542,7 +542,7 @@ const actions = {
         commit('set-updated-fields', fields);
     },
 
-    setSpotImageError({ commit }, { index, message }) {
+    setSpotImageError({ state, commit }, { index, message }) {
         const updatedErrors = [...state.spotImagesError];
         updatedErrors[index] = message;
         commit('set-error', {
