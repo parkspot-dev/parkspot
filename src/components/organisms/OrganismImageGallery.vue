@@ -114,10 +114,15 @@ export default {
     },
     methods: {
         updateImages() {
-            const entries = (this.images || []).map((image, index) => ({
-                image,
-                index,
-            }));
+            // Blank strings mean "no image" (e.g. a spot with no photos sends
+            // SiteImageURI: ""). Drop them before validation so they don't
+            // get reported as invalid URLs. Keep original indexes for delete.
+            const entries = (this.images || [])
+                .map((image, index) => ({ image, index }))
+                .filter(
+                    ({ image }) =>
+                        !(typeof image === 'string' && image.trim() === ''),
+                );
             const validImages = entries.filter(({ image }) =>
                 isValidImageUrl(image),
             );
