@@ -92,6 +92,10 @@ const mutations = {
         state.spotDetails.Address = address;
     },
 
+    'update-spot-apartment-name'(state, apartmentName) {
+        state.spotDetails.ApartmentName = apartmentName;
+    },
+
     'update-spot-rent'(state, rent) {
         state.spotDetails.Rate = rent;
     },
@@ -220,6 +224,11 @@ const actions = {
 
     async updateAddress({ state, commit }, address) {
         commit('update-spot-address', address);
+        await mayaClient.post(UPDATE_SITE_ENDPOINT, state.spotDetails);
+    },
+
+    async updateApartmentName({ state, commit }, apartmentName) {
+        commit('update-spot-apartment-name', apartmentName);
         await mayaClient.post(UPDATE_SITE_ENDPOINT, state.spotDetails);
     },
 

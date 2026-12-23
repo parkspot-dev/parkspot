@@ -129,9 +129,61 @@
                         <div>
                             <table>
                                 <tbody>
-                                    <tr v-if="spotDetails.ApartmentName">
+                                    <tr>
                                         <td>Apartment</td>
-                                        <td>{{ spotDetails.ApartmentName }}</td>
+                                        <td class="account-cell">
+                                            <template
+                                                v-if="!isEditingApartment"
+                                            >
+                                                <span class="account-text">
+                                                    {{
+                                                        spotDetails.ApartmentName?.trim() ||
+                                                        'No apartment name'
+                                                    }}
+                                                </span>
+                                                <span
+                                                    class="edit-icon"
+                                                    :class="{
+                                                        disabled:
+                                                            editField !==
+                                                                null &&
+                                                            editField !==
+                                                                'Apartment',
+                                                    }"
+                                                    @click="
+                                                        enableEdit('Apartment')
+                                                    "
+                                                >
+                                                    <AtomIcon
+                                                        :icon="'pencil'"
+                                                    />
+                                                </span>
+                                            </template>
+                                            <div v-else class="apartment-edit">
+                                                <AtomInput
+                                                    v-model="editableApartment"
+                                                    :size="'is-small'"
+                                                    placeholder="Enter apartment name"
+                                                />
+                                                <div class="edit-actions">
+                                                    <AtomButton
+                                                        size="is-small"
+                                                        @click="saveApartment"
+                                                    >
+                                                        Save
+                                                    </AtomButton>
+                                                    <AtomButton
+                                                        size="is-small"
+                                                        type="is-light"
+                                                        @click="
+                                                            cancelApartmentEdit
+                                                        "
+                                                    >
+                                                        Cancel
+                                                    </AtomButton>
+                                                </div>
+                                            </div>
+                                        </td>
                                     </tr>
                                     <tr v-if="ownerInfoDetails.FullName">
                                         <td>FullName</td>
@@ -362,6 +414,7 @@ import ImageGallery from '../organisms/OrganismImageGallery.vue';
 import InfographicSteps from '../molecules/MoleculeInfographicSteps.vue';
 import AtomButton from '@/components/atoms/AtomButton.vue';
 import AtomDatePicker from '../atoms/AtomDatePicker.vue';
+import AtomInput from '../atoms/AtomInput.vue';
 import BookingModal from '@/components/organisms/OrganismBookingModal.vue';
 import {
     BookingStatus,
@@ -441,6 +494,7 @@ export default {
         InfographicSteps,
         AtomButton,
         AtomDatePicker,
+        AtomInput,
         AtomTextarea,
         BookingModal,
         LoaderModal,
@@ -468,6 +522,8 @@ export default {
             showAccountModal: false,
             isEditingAddress: false,
             editableAddress: '',
+            isEditingApartment: false,
+            editableApartment: '',
         };
     },
 
@@ -523,6 +579,7 @@ export default {
                 if (val?.Address) {
                     this.editableAddress = val.Address;
                 }
+                this.editableApartment = val?.ApartmentName || '';
             },
         },
         isLoggedIn(val) {
@@ -562,6 +619,7 @@ export default {
         ...mapActions('sdp', [
             'updateImages',
             'updateAddress',
+            'updateApartmentName',
             'updateRent',
             'deleteSpot',
         ]),
@@ -797,6 +855,9 @@ export default {
 
             if (fieldName === 'Account Information') {
                 this.showAccountModal = true;
+            } else if (fieldName === 'Apartment') {
+                this.editableApartment = this.spotDetails.ApartmentName || '';
+                this.isEditingApartment = true;
             }
         },
         closeAccountModal() {
@@ -830,6 +891,18 @@ export default {
         cancelAddressEdit() {
             this.editableAddress = this.spotDetails.Address;
             this.isEditingAddress = false;
+        },
+        saveApartment() {
+            const trimmedApartment = this.editableApartment.trim();
+            this.spotDetails.ApartmentName = trimmedApartment;
+            this.isEditingApartment = false;
+            this.editField = null;
+            this.updateApartmentName(trimmedApartment);
+        },
+        cancelApartmentEdit() {
+            this.editableApartment = this.spotDetails.ApartmentName || '';
+            this.isEditingApartment = false;
+            this.editField = null;
         },
         saveRent(newRent) {
             this.updateRent(newRent);
@@ -1250,6 +1323,10 @@ h2 {
 }
 
 .account-text {
+    flex: 1;
+}
+
+.apartment-edit {
     flex: 1;
 }
 
