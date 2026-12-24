@@ -13,18 +13,12 @@
             @details="spotDetails"
             @filter="onFilter"
         ></TemplateSrp>
-            <TemplateError
-                v-else-if="!isLoading"
-                msg="We are not here yet, but we will be coming to this area soon!"
-                @home-btn="$router.push('/')"
-            ></TemplateError>
         </div>
         <LoaderModal v-if="isLoading" class="overlay"></LoaderModal>
     </section>
 </template>
 <script>
 import TemplateSrp from '../components/templates/TemplateSrp.vue';
-import TemplateError from '../components/templates/TemplateError.vue';
 import { mapState, mapActions, mapGetters, mapMutations } from 'vuex';
 import LoaderModal from '../components/extras/LoaderModal.vue';
 import { getCoordinate } from '../includes/LatLng';
@@ -35,7 +29,6 @@ export default {
     name: 'PageSrp',
     components: {
         TemplateSrp,
-        TemplateError,
         LoaderModal,
     },
     // Direct title pattern (Phase 2.5). Previously the metaInfo

@@ -124,8 +124,7 @@ export default {
 }
 
 .label:hover {
-    background-color: var(--parkspot-status-pending-bg);
-    border-color: var(--secondary-color) !important;
+    background-color: rgba(128, 128, 128, 0.074);
 }
 
 .material-symbols-outlined {
@@ -176,7 +175,6 @@ export default {
 }
 
 .dropdown-item:hover {
-    background-color: var(--parkspot-status-pending-bg);
-    color: var(--secondary-color);
+    background-color: gainsboro;
 }
 </style>
