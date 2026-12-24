@@ -90,6 +90,7 @@ export default {
     border-radius: var(--border-default);
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     cursor: pointer;
+    flex-shrink: 0;
     max-width: 500px;
     overflow: hidden;
     padding: 1.1rem 1.2rem;
