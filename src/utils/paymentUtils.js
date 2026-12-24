@@ -7,7 +7,7 @@ export const getPaymentAppLabel = (paymentApp) => {
 };
 
 export const getAccountInfo = (account = {}, paymentAppLabel = '') => {
-    const accountNumber = String(account.BankAccountNumber || '').trim();
+    const accountNumber = String(account.AccountNumber || '').trim();
     const ifscCode = String(account.IFSCCode || '')
         .trim()
         .toUpperCase();

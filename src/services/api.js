@@ -187,7 +187,7 @@ class BaseApiService {
 // domain is configurable per environment (VITE_MAYA_API_DOMAIN); UAT Netlify builds set it
 // to https://maya-uat.parkspot.in, anything else falls back to production.
 export const MAYA_API_DOMAIN =
-    import.meta.env.VITE_MAYA_API_DOMAIN || 'https://maya-in.parkspot.in';
+'https://maya-in.parkspot.in';
 
 /** Class representing a MayaApiService extends BaseApiService. */
 class MayaApiService extends BaseApiService {
