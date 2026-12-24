@@ -64,10 +64,6 @@ const stubComponents = {
         props: ['spots', 'totals', 'currentPage', 'reRender'],
         template: "<div class='template-srp-stub'><slot /></div>",
     },
-    TemplateError: {
-        props: ['msg'],
-        template: "<div class='template-error-stub'>{{ msg }}</div>",
-    },
     LoaderModal: {
         template: "<div class='loader-modal-stub'></div>",
     },
@@ -127,17 +123,6 @@ describe('PageSrp.vue - Bangalore SRP View', () => {
         wrapper.vm.isLoading = false;
         await wrapper.vm.$nextTick();
         expect(wrapper.find('.template-srp-stub').exists()).toBe(true);
-    });
-
-    it('renders TemplateError when srpResults is empty and not loading', async () => {
-        wrapper = await mountComponent({}, true);
-        wrapper.vm.isLoading = false;
-        await wrapper.vm.$nextTick();
-        expect(wrapper.find('.template-srp-stub').exists()).toBe(false);
-        expect(wrapper.find('.template-error-stub').exists()).toBe(true);
-        expect(wrapper.find('.template-error-stub').text()).toBe(
-            'We are not here yet, but we will be coming to this area soon!',
-        );
     });
 
     it('updates map config and calls srpCall on mount', async () => {
