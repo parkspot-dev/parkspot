@@ -111,6 +111,10 @@ const factory = (isAdmin = true, isAgent = false) => {
                 AtomTooltip: true,
                 AtomDatePicker: true,
                 AtomInput: { template: `<input />` },
+                AtomTextarea: {
+                    props: ['modelValue', 'rowNo', 'size', 'placeholder'],
+                    template: `<textarea :value="modelValue" @input="$emit('update:modelValue', $event.target.value)"></textarea>`,
+                },
                 RefundDialog: true,
                 SelectInput: {
                     name: 'SelectInput',
@@ -635,19 +639,111 @@ describe('TemplateBookingPortal.vue', () => {
         expect(agentWrapper.emitted('update-booking-details')).toBeTruthy();
     });
 
-    it('allows Agent to change status to Cancelled (2) or Schedule Visit (8) even without verified KYC', async () => {
+    it('allows Agent to change status to Cancelled (2) even without verified KYC by opening the cancel reason modal', async () => {
         const { wrapper: agentWrapper } = factory(false, true);
         agentWrapper.vm.editField = 'Booking Details';
         agentWrapper.vm.currBookingDetails.Booking.VOKYCStatus =
             KYCStatus.Pending;
-        agentWrapper.vm.currBookingDetails.Booking.Status =
-            BookingStatus.BookingCancelled;
 
         await agentWrapper.vm.$nextTick();
 
-        agentWrapper.vm.saveField();
+        await agentWrapper
+            .find('select')
+            .setValue(String(BookingStatus.BookingCancelled));
+
+        expect(agentWrapper.vm.isBookingCancelModalOpen).toBe(true);
+        expect(agentWrapper.emitted('update-booking-details')).toBeFalsy();
+
+        agentWrapper.vm.toggleBookingCancelReason(
+            'VO moved to different location',
+            true,
+        );
+        agentWrapper.vm.submitBookingCancel();
 
         expect(agentWrapper.emitted('update-booking-details')).toBeTruthy();
+        expect(agentWrapper.vm.isBookingCancelModalOpen).toBe(false);
+    });
+
+    it('opens the cancel modal immediately when status select is changed to Cancelled', async () => {
+        wrapper.vm.editField = 'Booking Details';
+        await wrapper.vm.$nextTick();
+
+        const statusSelect = wrapper.find('select');
+        await statusSelect.setValue(String(BookingStatus.BookingCancelled));
+
+        expect(wrapper.vm.isBookingCancelModalOpen).toBe(true);
+        expect(wrapper.emitted('update-booking-details')).toBeFalsy();
+    });
+
+    it('uses the expected cancellation reason options and toggles them accurately', () => {
+        expect(wrapper.vm.bookingCancelReasonOptions).toEqual([
+            'VO moved to different location',
+            'Expected short term',
+            'SO purchased vehicle',
+        ]);
+
+        wrapper.vm.toggleBookingCancelReason(
+            'VO moved to different location',
+            true,
+        );
+        wrapper.vm.toggleBookingCancelReason('Expected short term', true);
+        expect(wrapper.vm.selectedBookingCancelReasons).toEqual([
+            'VO moved to different location',
+            'Expected short term',
+        ]);
+        expect(wrapper.vm.bookingCancelReason).toBe(
+            'VO moved to different location\nExpected short term',
+        );
+
+        wrapper.vm.toggleBookingCancelReason(
+            'VO moved to different location',
+            false,
+        );
+        expect(wrapper.vm.selectedBookingCancelReasons).toEqual([
+            'Expected short term',
+        ]);
+        expect(wrapper.vm.bookingCancelReason).toBe('Expected short term');
+    });
+
+    it('appends cancellation reason to Remark and emits update on submit', async () => {
+        wrapper.vm.editField = 'Booking Details';
+        await wrapper.vm.$nextTick();
+
+        await wrapper
+            .find('select')
+            .setValue(String(BookingStatus.BookingCancelled));
+        expect(wrapper.vm.isBookingCancelModalOpen).toBe(true);
+
+        wrapper.vm.toggleBookingCancelReason('SO purchased vehicle', true);
+        wrapper.vm.submitBookingCancel();
+
+        expect(wrapper.vm.currBookingDetails.Booking.Remark).toMatch(
+            /^Test remark\ncancel reason : SO purchased vehicle \[\d+\/\d{2}\]$/,
+        );
+        expect(wrapper.emitted('update-booking-details')).toHaveLength(1);
+        expect(wrapper.vm.editField).toBeNull();
+        expect(wrapper.vm.isBookingCancelModalOpen).toBe(false);
+        expect(wrapper.vm.bookingCancelReason).toBe('');
+        expect(wrapper.vm.selectedBookingCancelReasons).toEqual([]);
+    });
+
+    it('resets modal state and restores status when cancel modal is closed', async () => {
+        wrapper.vm.editField = 'Booking Details';
+        await wrapper.vm.$nextTick();
+
+        await wrapper
+            .find('select')
+            .setValue(String(BookingStatus.BookingCancelled));
+        wrapper.vm.toggleBookingCancelReason('Expected short term', true);
+        wrapper.vm.closeBookingCancelModal();
+
+        expect(wrapper.vm.isBookingCancelModalOpen).toBe(false);
+        expect(wrapper.vm.bookingCancelReason).toBe('');
+        expect(wrapper.vm.selectedBookingCancelReasons).toEqual([]);
+        expect(wrapper.vm.currBookingDetails.Booking.Status).toBe(
+            BookingStatus.BookingConfirmed,
+        );
+        expect(wrapper.emitted('update-booking-details')).toBeFalsy();
     });
 
     it('hides "Rent Due" for non-admin users but allows "Visiting"', () => {
