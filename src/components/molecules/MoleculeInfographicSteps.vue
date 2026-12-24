@@ -124,6 +124,8 @@ $right-pos: 735px;
             position: relative;
             top: unset !important;
             left: unset !important;
+            width: 100%;
+            max-width: 390px;
         }
     }
 
