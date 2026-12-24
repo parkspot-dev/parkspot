@@ -51,8 +51,10 @@ const mutations = {
     },
 
     'update-thumbnail-image'(state, image) {
-        state.thumbnail = [];
-        state.thumbnail = [image];
+        // Spots without photos send SiteImageURI: "". Keep thumbnail empty
+        // so the page doesn't pass [""] to the gallery.
+        state.thumbnail =
+            typeof image === 'string' && image.trim() ? [image] : [];
     },
 
     'update-title'(state, title) {

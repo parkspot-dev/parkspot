@@ -59,7 +59,7 @@ export default {
             marker: null, // marker for location
             markers: [],
             mapUnavailable: false,
-            resizeObserver: null,
+            isUnmounted: false,
         };
     },
     computed: {
@@ -87,6 +87,12 @@ export default {
         this.getMapAccessToken()
             .then(() => this.renderMap())
             .catch((error) => this.handleMapError(error));
+    },
+
+    beforeUnmount() {
+        // The token request is async. If the user leaves before it
+        // resolves, renderMap() must not run for this dead instance.
+        this.isUnmounted = true;
     },
 
     unmounted() {
@@ -129,12 +135,17 @@ export default {
             this.marker?.setLngLat(center);
         },
         renderMap() {
-            if (!this.accessToken || this.map || this.mapUnavailable) {
+            if (
+                this.isUnmounted ||
+                !this.accessToken ||
+                this.map ||
+                this.mapUnavailable
+            ) {
                 return;
             }
-            const container =
-                this.$refs.mapContainer ||
-                document.getElementById(this.mapConfig.container);
+            // Use only our own element. Every instance uses id="map", so a
+            // getElementById lookup can return another instance's container.
+            const container = this.$refs.mapContainer;
             if (!container) {
                 this.handleMapError(new Error('Map container not found'));
                 return;

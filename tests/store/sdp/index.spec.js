@@ -64,6 +64,18 @@ describe('Vuex - spot module', () => {
             ]);
             expect(store.state.spot.images).toEqual(['img1.jpg', 'img2.jpg']);
         });
+
+        it('update-thumbnail-image wraps a real thumbnail', () => {
+            store.commit('spot/update-thumbnail-image', 'thumb.jpg');
+            expect(store.state.spot.thumbnail).toEqual(['thumb.jpg']);
+        });
+
+        it('update-thumbnail-image keeps thumbnail empty for blank or missing values', () => {
+            for (const value of ['', '   ', null, undefined]) {
+                store.commit('spot/update-thumbnail-image', value);
+                expect(store.state.spot.thumbnail).toEqual([]);
+            }
+        });        
     });
 
     describe('actions', () => {

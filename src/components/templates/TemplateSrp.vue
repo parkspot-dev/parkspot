@@ -570,6 +570,10 @@ export default {
         padding: 2px 6px 12px 2px;
         width: 100%;
 
+         * {
+            flex-shrink: 0;
+        }
+
         &::-webkit-scrollbar {
             width: 5px;
         }

@@ -4,6 +4,8 @@ import { createStore } from 'vuex';
 import MapContainer from '@/components/extras/MapContainer.vue';
 import mapboxgl from 'mapbox-gl';
 import { flushPromises } from '@vue/test-utils';
+import { getValueFromFirebase } from '@/firebase';
+import { reportError } from '@/telemetry';
 
 vi.mock('mapbox-gl', () => {
     const mapMock = {
@@ -40,6 +42,10 @@ vi.mock('mapbox-gl', () => {
         },
     };
 });
+
+vi.mock('@/telemetry', () => ({
+    reportError: vi.fn(),
+}));
 
 vi.mock('@/firebase', () => ({
     getValueFromFirebase: vi.fn(() =>
@@ -209,5 +215,67 @@ describe('MapContainer.vue', () => {
         wrapper = null; // avoid double-unmount in afterEach
 
         expect(map.remove).toHaveBeenCalled();
+    });
+
+    describe('when unmounted before the token arrives', () => {
+        let resolveToken;
+
+        const mountAndUnmount = () => {
+            const stale = mount(MapContainer, {
+                global: { plugins: [store] },
+                props: { drag: false, zoom: 11 },
+            });
+            stale.unmount();
+        };
+
+        const clearTokenCookie = () => {
+            document.cookie =
+                'mapAccessToken=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+        };
+
+        beforeEach(() => {
+            wrapper.unmount();
+            wrapper = null;
+            vi.clearAllMocks();
+            clearTokenCookie();
+            getValueFromFirebase.mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveToken = resolve;
+                    }),
+            );
+        });
+
+        afterEach(() => {
+            clearTokenCookie();
+        });
+
+        it('does not report "Map container not found"', async () => {
+            mountAndUnmount();
+
+            resolveToken([{ token: 'late-token' }]);
+            await flushPromises();
+
+            expect(reportError).not.toHaveBeenCalled();
+            expect(mapboxgl.Map).not.toHaveBeenCalled();
+        });
+
+        it("does not draw into another instance's #map", async () => {
+            // The next page's map, already in the DOM with the same id.
+            const otherMap = document.createElement('div');
+            otherMap.id = 'map';
+            document.body.appendChild(otherMap);
+
+            try {
+                mountAndUnmount();
+
+                resolveToken([{ token: 'late-token' }]);
+                await flushPromises();
+
+                expect(mapboxgl.Map).not.toHaveBeenCalled();
+            } finally {
+                otherMap.remove();
+            }
+        });
     });
 });

@@ -58,6 +58,24 @@ describe('OrganismImageGallery.vue image handling', () => {
         expect(JSON.stringify(reportError.mock.calls)).not.toContain('secret');
     });
 
+    it('treats blank strings as no image and does not report them', () => {
+        const ctx = galleryContext(['', '   ']);
+        ImageGallery.methods.updateImages.call(ctx);
+
+        expect(ctx.displayImages).toHaveLength(1);
+        expect(ctx.imageIndexes).toEqual([]);
+        expect(reportError).not.toHaveBeenCalled();
+    });
+
+    it('keeps delete indexes correct when blank strings are skipped', () => {
+        const ctx = galleryContext(['', 'a.jpg', ' ', 'b.jpg']);
+        ImageGallery.methods.updateImages.call(ctx);
+
+        expect(ctx.displayImages).toEqual(['a.jpg', 'b.jpg']);
+        expect(ctx.imageIndexes).toEqual([1, 3]);
+        expect(reportError).not.toHaveBeenCalled();
+    });
+
     it('uses the default image when there are no valid images', () => {
         const ctx = galleryContext([null, '']);
         ImageGallery.methods.updateImages.call(ctx);
