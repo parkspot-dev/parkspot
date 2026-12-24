@@ -34,7 +34,7 @@
                         <span
                             v-if="isAdmin && !isEditingAddress"
                             class="material-symbols-outlined edit-icon"
-                            @click="isEditingAddress = true"
+                            @click="startAddressEdit"
                         >
                             edit
                         </span>
@@ -48,6 +48,21 @@
                     </div>
 
                     <div v-else>
+                        <div class="address-radio-group">
+                            <label
+                                v-for="field in ['Address', 'Area', 'City']"
+                                :key="field"
+                            >
+                                <input
+                                    v-model="selectedAddressField"
+                                    type="radio"
+                                    name="addressField"
+                                    :value="field"
+                                    @change="onAddressFieldChange(field)"
+                                />
+                                {{ field }}
+                            </label>
+                        </div>
                         <AtomTextarea v-model="editableAddress" :row-no="3" />
                         <div class="edit-actions">
                             <AtomButton size="is-medium" @click="saveAddress">
@@ -468,6 +483,7 @@ export default {
             showAccountModal: false,
             isEditingAddress: false,
             editableAddress: '',
+            selectedAddressField: 'Address',
         };
     },
 
@@ -822,13 +838,24 @@ export default {
 
             this.showLoader = false;
         },
+        startAddressEdit() {
+            this.selectedAddressField = 'Address';
+            this.editableAddress = this.spotDetails.Address || '';
+            this.isEditingAddress = true;
+        },
+        onAddressFieldChange(field) {
+            this.editableAddress = this.spotDetails[field] || '';
+        },
         saveAddress() {
-            this.spotDetails.Address = this.editableAddress;
             this.isEditingAddress = false;
-            this.updateAddress(this.editableAddress);
+            this.updateAddress({
+                field: this.selectedAddressField,
+                value: this.editableAddress,
+            });
         },
         cancelAddressEdit() {
-            this.editableAddress = this.spotDetails.Address;
+            this.selectedAddressField = 'Address';
+            this.editableAddress = this.spotDetails.Address || '';
             this.isEditingAddress = false;
         },
         saveRent(newRent) {
@@ -1251,6 +1278,19 @@ h2 {
 
 .account-text {
     flex: 1;
+}
+
+.address-radio-group {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 8px;
+
+    label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+    }
 }
 
 .edit-actions {

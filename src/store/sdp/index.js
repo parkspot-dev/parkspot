@@ -88,8 +88,8 @@ const mutations = {
         state.spotDetails.LastCallDate = new Date().toISOString();
     },
 
-    'update-spot-address'(state, address) {
-        state.spotDetails.Address = address;
+    'update-spot-address'(state, { field, value }) {
+        state.spotDetails[field] = value;
     },
 
     'update-spot-rent'(state, rent) {
@@ -218,8 +218,8 @@ const actions = {
         await mayaClient.post(UPDATE_SITE_ENDPOINT, state.spotDetails);
     },
 
-    async updateAddress({ state, commit }, address) {
-        commit('update-spot-address', address);
+    async updateAddress({ state, commit }, { field, value }) {
+        commit('update-spot-address', { field, value });
         await mayaClient.post(UPDATE_SITE_ENDPOINT, state.spotDetails);
     },
 

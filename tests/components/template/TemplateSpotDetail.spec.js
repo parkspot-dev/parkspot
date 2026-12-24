@@ -293,6 +293,74 @@ describe('TemplateSpotDetail.vue', () => {
         );
     });
 
+    it('renders Address, Area, and City radio buttons when editing address', async () => {
+        store = createAdminStore(true);
+        wrapper = mountComponent();
+        await wrapper.vm.$nextTick();
+        await wrapper.find('.editable-label .edit-icon').trigger('click');
+        await wrapper.vm.$nextTick();
+
+        const radios = wrapper.findAll(
+            '.address-radio-group input[type="radio"]',
+        );
+        expect(radios).toHaveLength(3);
+        expect(radios.map((r) => r.attributes('value'))).toEqual([
+            'Address',
+            'Area',
+            'City',
+        ]);
+        expect(wrapper.vm.selectedAddressField).toBe('Address');
+        expect(wrapper.vm.editableAddress).toBe('C-51 Shyam Park Extension');
+    });
+
+    it('updates editableAddress when switching radio buttons and saves selected field', async () => {
+        const updateAddressMock = vi.fn().mockResolvedValue();
+        store = createAdminStore(true, { updateAddress: updateAddressMock });
+        wrapper = mountComponent();
+        await wrapper.vm.$nextTick();
+
+        await wrapper.find('.editable-label .edit-icon').trigger('click');
+        await wrapper.vm.$nextTick();
+
+        const areaRadio = wrapper.find(
+            '.address-radio-group input[value="Area"]',
+        );
+        await areaRadio.setValue(true);
+        expect(wrapper.vm.selectedAddressField).toBe('Area');
+        expect(wrapper.vm.editableAddress).toBe('Ghaziabad');
+
+        wrapper.vm.editableAddress = 'Indirapuram';
+        await wrapper.find('.edit-actions button').trigger('click');
+
+        expect(updateAddressMock).toHaveBeenCalledWith(expect.anything(), {
+            field: 'Area',
+            value: 'Indirapuram',
+        });
+        expect(wrapper.vm.isEditingAddress).toBe(false);
+    });
+
+    it('resets selected field and editableAddress on cancel', async () => {
+        store = createAdminStore(true);
+        wrapper = mountComponent();
+        await wrapper.vm.$nextTick();
+
+        await wrapper.find('.editable-label .edit-icon').trigger('click');
+        await wrapper.vm.$nextTick();
+
+        const cityRadio = wrapper.find(
+            '.address-radio-group input[value="City"]',
+        );
+        await cityRadio.setValue(true);
+        expect(wrapper.vm.editableAddress).toBe('Uttar Pradesh');
+
+        const buttons = wrapper.findAll('.edit-actions button');
+        await buttons[1].trigger('click');
+
+        expect(wrapper.vm.isEditingAddress).toBe(false);
+        expect(wrapper.vm.selectedAddressField).toBe('Address');
+        expect(wrapper.vm.editableAddress).toBe('C-51 Shyam Park Extension');
+    });
+
     it('does not render Delete button when user is not an admin', async () => {
         store = createAdminStore(false);
         wrapper = mountComponent();
