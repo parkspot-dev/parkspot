@@ -17,11 +17,13 @@ const firebaseConfig = {
 // Under SSR (`vite-ssg build` / `@vue/server-renderer`) none of those exist,
 // so we lazy-initialize on first use and short-circuit on the server.
 const isBrowser = typeof window !== 'undefined';
+const hasFirebaseConfig = Boolean(firebaseConfig.apiKey);
+const useFirebase = isBrowser && hasFirebaseConfig;
 
 let firebaseApp = null;
 
 function getFirebaseApp() {
-    if (!isBrowser) {
+    if (!useFirebase) {
         return null;
     }
     if (!firebaseApp) {
@@ -47,7 +49,7 @@ const serverAuthStub = {
     signOut: () => Promise.resolve(),
 };
 
-export const auth = isBrowser ? getAuth(getFirebaseApp()) : serverAuthStub;
+export const auth = useFirebase ? getAuth(getFirebaseApp()) : serverAuthStub;
 
 /**
  * Reads a value at `path` in Firebase RTDB. Returns `null` on the server (we
@@ -58,7 +60,7 @@ export const auth = isBrowser ? getAuth(getFirebaseApp()) : serverAuthStub;
  * @returns {Promise<*>}
  */
 export async function getValueFromFirebase(path) {
-    if (!isBrowser) {
+    if (!useFirebase) {
         return null;
     }
     const app = getFirebaseApp();
