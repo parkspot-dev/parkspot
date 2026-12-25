@@ -75,7 +75,33 @@ describe('Vuex - spot module', () => {
                 store.commit('spot/update-thumbnail-image', value);
                 expect(store.state.spot.thumbnail).toEqual([]);
             }
-        });        
+        });
+
+        it('update-spot-address updates selected field (Address, Area, or City)', () => {
+            store.state.spot.spotDetails = {
+                Address: 'Old Address',
+                Area: 'Old Area',
+                City: 'Old City',
+            };
+
+            store.commit('spot/update-spot-address', {
+                field: 'Address',
+                value: 'New Address',
+            });
+            expect(store.state.spot.spotDetails.Address).toBe('New Address');
+
+            store.commit('spot/update-spot-address', {
+                field: 'Area',
+                value: 'New Area',
+            });
+            expect(store.state.spot.spotDetails.Area).toBe('New Area');
+
+            store.commit('spot/update-spot-address', {
+                field: 'City',
+                value: 'New City',
+            });
+            expect(store.state.spot.spotDetails.City).toBe('New City');
+        });
     });
 
     describe('actions', () => {
@@ -208,6 +234,27 @@ describe('Vuex - spot module', () => {
             expect(store.state.spot.spotDetails.LastCallDate).toEqual(
                 expect.any(String),
             );
+            expect(mayaClient.post).toHaveBeenCalledWith(
+                '/owner/update-site',
+                store.state.spot.spotDetails,
+            );
+        });
+
+        it('updateAddress updates selected field and posts updated site', async () => {
+            store.state.spot.spotDetails = {
+                Address: 'Old Address',
+                Area: 'Old Area',
+                City: 'Old City',
+            };
+
+            await store.dispatch('spot/updateAddress', {
+                field: 'Area',
+                value: 'Updated Area',
+            });
+
+            expect(store.state.spot.spotDetails.Area).toBe('Updated Area');
+            expect(store.state.spot.spotDetails.Address).toBe('Old Address');
+            expect(store.state.spot.spotDetails.City).toBe('Old City');
             expect(mayaClient.post).toHaveBeenCalledWith(
                 '/owner/update-site',
                 store.state.spot.spotDetails,
