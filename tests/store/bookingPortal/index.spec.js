@@ -243,10 +243,7 @@ describe('BookingPortal Store', () => {
             { ID: 5 },
         );
 
-        expect(commit).toHaveBeenCalledWith(
-            'set-error',
-            'Update error',
-        );
+        expect(commit).toHaveBeenCalledWith('set-error', 'Update error');
     });
 
     it('displays the API DisplayMsg for Site ID update failures', async () => {
@@ -322,4 +319,46 @@ describe('BookingPortal Store', () => {
             actions.createTentativeBooking({ commit }, payload),
         ).rejects.toThrow('Booking error');
     });
+
+    it.each([
+        [
+            'getBookingDetails',
+            () => mayaClient.get.mockResolvedValueOnce(undefined),
+            (ctx) => actions.getBookingDetails(ctx, 101),
+        ],
+        [
+            'getPaymentLink',
+            () => mayaClient.post.mockResolvedValueOnce(undefined),
+            (ctx) => actions.getPaymentLink(ctx, { BookingID: 1 }),
+        ],
+        [
+            'refreshPaymentStatus',
+            () => mayaClient.get.mockResolvedValueOnce(undefined),
+            (ctx) => actions.refreshPaymentStatus(ctx, 55),
+        ],
+        [
+            'updateBookingDetails',
+            () => mayaClient.post.mockResolvedValueOnce(undefined),
+            (ctx) => actions.updateBookingDetails(ctx, { ID: 5 }),
+        ],
+        [
+            'createRefund',
+            () => mayaClient.post.mockResolvedValueOnce(undefined),
+            (ctx) => actions.createRefund(ctx, { PaymentID: 5 }),
+        ],
+    ])(
+        '%s does not throw when Maya returns no response body',
+        async (_name, mockResponse, run) => {
+            mockResponse();
+            state.bookingDetails = { Booking: { ID: 10 } };
+
+            await expect(
+                run({ commit, dispatch, state }),
+            ).resolves.toBeUndefined();
+
+            expect(commit).toHaveBeenCalledWith('set-loading', true);
+            expect(commit).toHaveBeenLastCalledWith('set-loading', false);
+            expect(dispatch).not.toHaveBeenCalled();
+        },
+    );
 });

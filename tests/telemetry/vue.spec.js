@@ -197,6 +197,50 @@ describe('telemetryPlugin', () => {
             expect(reload).not.toHaveBeenCalled();
         });
 
+        it('reloads once for a modulepreload MIME-type error seen on window', () => {
+            stubAgent();
+            const router = fakeRouter();
+            const reload = vi.fn();
+            telemetryPlugin.install(fakeApp(), { router, reload });
+            const message =
+                "'text/html' is not a valid JavaScript MIME type for module script 'https://www.parkspot.in/assets/PageSearchPortal-CdPVxEk8.js'.";
+
+            window.dispatchEvent(new ErrorEvent('error', { message }));
+            window.dispatchEvent(new ErrorEvent('error', { message }));
+            const [onError] = router.onError.mock.calls[0];
+            onError(new Error(message));
+
+            expect(reload).toHaveBeenCalledTimes(1);
+        });
+
+        it('reloads for an unhandled chunk-load rejection', () => {
+            stubAgent();
+            const reload = vi.fn();
+            telemetryPlugin.install(fakeApp(), { reload });
+
+            const event = new Event('unhandledrejection');
+            Object.defineProperty(event, 'reason', {
+                value: new Error(
+                    'Failed to fetch dynamically imported module: /assets/BookingPortal-Ci2.js',
+                ),
+            });
+            window.dispatchEvent(event);
+
+            expect(reload).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not reload for unrelated window errors', () => {
+            stubAgent();
+            const reload = vi.fn();
+            telemetryPlugin.install(fakeApp(), { reload });
+
+            window.dispatchEvent(
+                new ErrorEvent('error', { message: 'ResizeObserver loop' }),
+            );
+
+            expect(reload).not.toHaveBeenCalled();
+        });
+
         it.each([
             ['the route name', { name: 'home', matched: [] }, 'home'],
             [

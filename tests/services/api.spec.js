@@ -66,6 +66,71 @@ describe('BaseApiService', () => {
         expect(alertMock).not.toHaveBeenCalled();
     });
 
+    describe('retryInterceptor', () => {
+        const timeoutError = (config = { method: 'get', url: '/search' }) => ({
+            code: 'ECONNABORTED',
+            message: 'timeout of 8000ms exceeded',
+            config,
+        });
+
+        it('retries an idempotent GET timeout once', async () => {
+            const config = timeoutError().config;
+            apiService.client.defaults.adapter = vi.fn().mockResolvedValue({
+                data: { Sites: [] },
+                status: 200,
+                statusText: 'OK',
+                headers: {},
+                config,
+            });
+
+            await expect(
+                apiService.retryInterceptor(timeoutError(config)),
+            ).resolves.toEqual(
+                expect.objectContaining({ data: { Sites: [] } }),
+            );
+            expect(config.__retryCount).toBe(1);
+            expect(logger.warn).toHaveBeenCalledWith(
+                'Retrying GET request after timeout',
+                expect.objectContaining({
+                    source: 'http_retry',
+                    method: 'GET',
+                    endpoint: '/search',
+                    retry_count: 1,
+                }),
+            );
+        });
+
+        it('does not retry a second timeout, non-GET, HTTP error, or abort', async () => {
+            const second = timeoutError({ method: 'get', __retryCount: 1 });
+            const post = timeoutError({ method: 'post' });
+            const aborted = timeoutError({
+                method: 'get',
+                signal: { aborted: true },
+            });
+            const httpError = {
+                response: { status: 500 },
+                config: { method: 'get' },
+            };
+
+            for (const error of [second, post, aborted, httpError]) {
+                await expect(apiService.retryInterceptor(error)).rejects.toBe(
+                    error,
+                );
+            }
+        });
+
+        it('forwards axios config from get() so callers can abort', async () => {
+            const getSpy = vi
+                .spyOn(apiService.client, 'get')
+                .mockResolvedValue({ data: 'ok' });
+            const config = { signal: { aborted: false } };
+
+            await apiService.get('/geocode', config);
+
+            expect(getSpy).toHaveBeenCalledWith('/geocode', config);
+        });
+    });
+
     it('handleErrors logs server/network error when request is missing', () => {
         const err = new Error('network error');
         apiService.handleErrors(err);
@@ -340,6 +405,14 @@ describe('MayaApiService', () => {
         expect(alertMock).toHaveBeenCalledWith(
             'Your session has expired. Please login and try again.',
         );
+    });
+
+    it('clears the stale PSAuthKey on 401 so later requests can recover', () => {
+        localStorage.setItem('PSAuthKey', 'expired_token');
+        const error = { response: { status: 401 } };
+
+        expect(() => mayaService.errorInterceptor(error)).toThrow();
+        expect(localStorage.getItem('PSAuthKey')).toBeNull();
     });
 
     it('handles 500 default error with team alert', () => {

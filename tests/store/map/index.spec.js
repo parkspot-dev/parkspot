@@ -99,9 +99,65 @@ describe('map store actions', () => {
 
         expect(mapBoxClient.get).toHaveBeenCalledWith(
             expect.stringContaining(encodeURIComponent('MG Road & 5th Cross')),
+            expect.objectContaining({ signal: expect.any(Object) }),
         );
         expect(commit).toHaveBeenCalledWith('update-location', [
             { id: 'place-1' },
         ]);
+    });
+
+    it('aborts and ignores a superseded geocode', async () => {
+        const commit = vi.fn();
+        let resolveFirst;
+        mapBoxClient.get
+            .mockReturnValueOnce(
+                new Promise((resolve) => {
+                    resolveFirst = resolve;
+                }),
+            )
+            .mockResolvedValueOnce({ features: [{ id: 'place-2' }] });
+
+        const pendingFirst = mapModule.actions.searchLocation(
+            { commit },
+            'Indiranagar',
+        );
+        const firstSignal = mapBoxClient.get.mock.calls[0][1].signal;
+        const pendingSecond = mapModule.actions.searchLocation(
+            { commit },
+            'Koramangala',
+        );
+
+        expect(firstSignal.aborted).toBe(true);
+        resolveFirst({ features: [{ id: 'place-1' }] });
+        await Promise.all([pendingFirst, pendingSecond]);
+
+        expect(commit).toHaveBeenCalledTimes(1);
+        expect(commit).toHaveBeenCalledWith('update-location', [
+            { id: 'place-2' },
+        ]);
+    });
+
+    it('swallows ERR_CANCELED from aborted geocodes', async () => {
+        const commit = vi.fn();
+        const error = new Error('canceled');
+        error.code = 'ERR_CANCELED';
+        mapBoxClient.get.mockRejectedValueOnce(error);
+
+        await expect(
+            mapModule.actions.searchLocation({ commit }, 'Indiranagar'),
+        ).resolves.toBeUndefined();
+        expect(commit).not.toHaveBeenCalled();
+    });
+
+    it('rethrows real geocode failures', async () => {
+        const commit = vi.fn();
+        const error = new Error('timeout of 8000ms exceeded');
+        error.code = 'ECONNABORTED';
+        mapBoxClient.get.mockRejectedValueOnce(error);
+
+        await expect(
+            mapModule.actions.searchLocation({ commit }, 'Indiranagar'),
+        ).rejects.toBe(error);
+        expect(commit).not.toHaveBeenCalled();
     });
 });

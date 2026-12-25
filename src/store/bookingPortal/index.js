@@ -122,10 +122,13 @@ const actions = {
         const res = await mayaClient.get(
             '/booking/details?booking-id=' + bookingId,
         );
-        if (res.Booking) {
+        // On a network error (no response), `BaseApiService.get()` returns
+        // undefined; the Axios error is already alerted/reported by the
+        // interceptor, so don't turn it into a second TypeError here.
+        if (res?.Booking) {
             commit('update-booking', res);
             commit('set-initial-active-booking-details', res.Booking);
-        } else if (res.DisplayMsg) {
+        } else if (res?.DisplayMsg) {
             commit('set-error', res.DisplayMsg + ' ( ' + res.ErrorMsg + ' )');
         }
         commit('set-loading', false);
@@ -138,7 +141,7 @@ const actions = {
             '/payment/generate-payment-link',
             reqBody,
         );
-        if (res.DisplayMsg) {
+        if (res?.DisplayMsg) {
             commit('set-error', res.DisplayMsg + ' ( ' + res.ErrorMsg + ' )');
         } else if (res) {
             commit('set-payment-details', res);
@@ -157,10 +160,11 @@ const actions = {
             '/payment/status?order_id=' + paymentId,
         );
         commit('set-loading', false);
-        if (res.DisplayMsg) {
+        if (res?.DisplayMsg) {
             commit('set-error', res.DisplayMsg + ' ( ' + res.ErrorMsg + ' )');
         } else if (res) {
-            dispatch('getBookingDetails', state.bookingDetails.Booking.ID);
+            const bookingId = state.bookingDetails?.Booking?.ID;
+            if (bookingId) dispatch('getBookingDetails', bookingId);
         }
     },
 
@@ -169,10 +173,10 @@ const actions = {
         commit('set-loading', true);
         reqBody = { Booking: reqBody, UpdatedFields: state.updatedFields };
         const res = await mayaClient.post('/booking/update', reqBody);
-        if (res.Success) {
+        if (res?.Success) {
             dispatch('getBookingDetails', reqBody.Booking.ID);
             commit('set-updated-fields', []);
-        } else if (res.DisplayMsg) {
+        } else if (res?.DisplayMsg) {
             commit('set-error', res.DisplayMsg);
         }
         commit('set-loading', false);
@@ -259,9 +263,9 @@ const actions = {
         commit('reset-global-status');
         commit('set-loading', true);
         const res = await mayaClient.post('/payment/refund', refundData);
-        if (res.DisplayMsg) {
+        if (res?.DisplayMsg) {
             commit('set-error', res.DisplayMsg + ' ( ' + res.ErrorMsg + ' )');
-        } else if (res.Success) {
+        } else if (res?.Success) {
             commit('set-success', 'Refund was initiated successfully');
         }
         commit('set-loading', false);
