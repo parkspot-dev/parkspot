@@ -214,6 +214,20 @@ describe('Vuex - spot module', () => {
             );
         });
 
+        it('updateApartmentName posts updated site with ApartmentName', async () => {
+            store.state.spot.spotDetails = { SiteID: 'SITE_1' };
+
+            await store.dispatch('spot/updateApartmentName', 'Skyline Towers');
+
+            expect(store.state.spot.spotDetails.ApartmentName).toBe(
+                'Skyline Towers',
+            );
+            expect(mayaClient.post).toHaveBeenCalledWith(
+                '/owner/update-site',
+                store.state.spot.spotDetails,
+            );
+        });
+
         describe('deleteSpot', () => {
             it('throws error if reason is missing or empty', async () => {
                 store.state.spot.spotDetails = {

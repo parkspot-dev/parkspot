@@ -32,6 +32,10 @@ describe('TemplateSpotDetail.vue', () => {
                         name: 'AtomTextarea',
                         template: '<div class="remark-textarea"></div>',
                     },
+                    AtomInput: {
+                        name: 'AtomInput',
+                        template: '<input class="apartment-input" />',
+                    },
                     AtomButton: {
                         template:
                             '<button @click="$emit(\'click\')"><slot /></button>',
@@ -344,5 +348,70 @@ describe('TemplateSpotDetail.vue', () => {
             'Duplicate spot listing',
         );
         expect(wrapper.vm.$router.push).toHaveBeenCalledWith('/');
+    });
+
+    it('renders No apartment name when ApartmentName is empty', () => {
+        store = createStoreInstance({
+            state: {
+                spotDetails: {
+                    Name: 'Test Spot',
+                    ApartmentName: '',
+                },
+            },
+        });
+        wrapper = mountComponent();
+        expect(wrapper.text()).toContain('No apartment name');
+    });
+
+    it('renders ApartmentName when present', () => {
+        store = createStoreInstance({
+            state: {
+                spotDetails: {
+                    Name: 'Test Spot',
+                    ApartmentName: 'Skyline Towers',
+                },
+            },
+        });
+        wrapper = mountComponent();
+        expect(wrapper.text()).toContain('Skyline Towers');
+    });
+
+    it('shows edit pencil icon for apartment', () => {
+        wrapper = mountComponent();
+        const apartmentRow = wrapper
+            .findAll('.spot-detail-owner table tr')
+            .find((row) => row.text().includes('Apartment'));
+        expect(apartmentRow.find('.edit-icon').exists()).toBe(true);
+    });
+
+    it('enters apartment edit mode and renders input when pencil icon is clicked', async () => {
+        wrapper = mountComponent();
+        const apartmentRow = wrapper
+            .findAll('.spot-detail-owner table tr')
+            .find((row) => row.text().includes('Apartment'));
+        await apartmentRow.find('.edit-icon').trigger('click');
+        await wrapper.vm.$nextTick();
+        expect(wrapper.vm.isEditingApartment).toBe(true);
+        expect(wrapper.findComponent({ name: 'AtomInput' }).exists()).toBe(
+            true,
+        );
+    });
+
+    it('calls updateApartmentName on saveApartment and exits edit mode', async () => {
+        const updateApartmentName = vi.fn().mockResolvedValue();
+        store = createStoreInstance({
+            actions: { updateApartmentName },
+        });
+        wrapper = mountComponent();
+        wrapper.vm.enableEdit('Apartment');
+        wrapper.vm.editableApartment = '  Palm Residency  ';
+        wrapper.vm.saveApartment();
+        await flushPromises();
+        expect(updateApartmentName).toHaveBeenCalledWith(
+            expect.anything(),
+            'Palm Residency',
+        );
+        expect(wrapper.vm.isEditingApartment).toBe(false);
+        expect(wrapper.vm.editField).toBe(null);
     });
 });
