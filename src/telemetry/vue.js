@@ -35,8 +35,8 @@ function reportChunkReloadStateFailure(error) {
     });
 }
 
-function shouldReloadForChunk(error) {
-    if (!CHUNK_LOAD_ERROR.test(String(error?.message ?? ''))) return false;
+function shouldReloadForChunk(errorLike) {
+    if (!CHUNK_LOAD_ERROR.test(String(errorLike?.message ?? ''))) return false;
     if (typeof window === 'undefined') return false;
     try {
         const now = Date.now();
@@ -48,6 +48,34 @@ function shouldReloadForChunk(error) {
         reportChunkReloadStateFailure(error);
         return false;
     }
+}
+
+let detachWindowChunkHandlers = null;
+
+// Router lazy-chunk failures reach `router.onError`, but Vite also preloads
+// chunks with `<link rel="modulepreload">` and the browser reports MIME-type /
+// module-script load failures as window errors or unhandled rejections. Those
+// never hit a Vue Router hook, so handle them at the window level too.
+function installWindowChunkHandlers(reloadPage) {
+    if (typeof window === 'undefined') return;
+    detachWindowChunkHandlers?.();
+
+    const onError = (event) => {
+        const message = String(event?.message ?? '');
+        if (shouldReloadForChunk({ message })) reloadPage();
+    };
+    const onUnhandledRejection = (event) => {
+        const message = String(event?.reason?.message ?? event?.reason ?? '');
+        if (shouldReloadForChunk({ message })) reloadPage();
+    };
+
+    window.addEventListener('error', onError, true);
+    window.addEventListener('unhandledrejection', onUnhandledRejection);
+    detachWindowChunkHandlers = () => {
+        window.removeEventListener('error', onError, true);
+        window.removeEventListener('unhandledrejection', onUnhandledRejection);
+        detachWindowChunkHandlers = null;
+    };
 }
 
 // Route records are named in src/router/routes.js; the matched path
@@ -78,11 +106,13 @@ export const telemetryPlugin = {
             }
         };
 
-        if (!router) return;
         const reloadPage =
             typeof reload === 'function'
                 ? reload
                 : () => window.location.reload();
+        installWindowChunkHandlers(reloadPage);
+
+        if (!router) return;
         router.onError((err) => {
             reportError(err, { source: 'router' });
             // Same as above: a registered onError replaces the router's

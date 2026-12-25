@@ -5,6 +5,7 @@ import _ from 'lodash';
 
 const invalidFilterError = new Error('Invalid filter data');
 const recentSearchError = new Error('Invalid recent search cache');
+let pendingGeocode = null;
 
 const state = {
     locations: [],
@@ -200,16 +201,41 @@ const mutations = {
 const actions = {
     async searchLocation({ commit }, query) {
         const searchQuery = typeof query === 'string' ? query.trim() : '';
+        // Cancel the superseded geocode before starting another one. Typing
+        // triggers debounced calls back-to-back; without cancellation, older
+        // slow requests keep running to their 8s timeout and clobber newer
+        // results on arrival.
+        pendingGeocode?.abort();
+        pendingGeocode = null;
         if (!searchQuery) {
             commit('update-location', []);
             return;
         }
+        const controller =
+            typeof AbortController === 'function'
+                ? new AbortController()
+                : null;
+        pendingGeocode = controller;
         const token =
             'pk.eyJ1IjoicGFya3Nwb3QiLCJhIjoiY2xzbTIzdTllMGIzajJqb3owbXY3bjVqYyJ9.elvf98anNZZj4h-x5Rd0mg'; // parkspotofficial@gmail.com
         const url = `/geocoding/v5/mapbox.places/${encodeURIComponent(searchQuery)}.json?access_token=${token}&proximity=77.4977,12.9716`;
-        const responseData = await mapBoxClient.get(url);
-        const searchResult = _.get(responseData, 'features', []);
-        commit('update-location', searchResult);
+        try {
+            const responseData = await mapBoxClient.get(
+                url,
+                controller ? { signal: controller.signal } : {},
+            );
+            if (pendingGeocode !== controller) return;
+            const searchResult = _.get(responseData, 'features', []);
+            commit('update-location', searchResult);
+        } catch (error) {
+            if (error?.code !== 'ERR_CANCELED' && !error?.__CANCEL__) {
+                throw error;
+            }
+        } finally {
+            if (pendingGeocode === controller) {
+                pendingGeocode = null;
+            }
+        }
     },
 
     async srpCall({ state, commit }) {

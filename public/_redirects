@@ -1,1 +1,6 @@
+# Missing hashed assets must return a real 404, not the SPA index.html shell.
+# A 200 text/html response for a stale /assets/*.js produces
+# "'text/html' is not a valid JavaScript MIME type for module script" during
+# deploy windows; a 404 lets the client's chunk-error reload recover cleanly.
+/assets/*  /404.html  404
 /* /index.html 200

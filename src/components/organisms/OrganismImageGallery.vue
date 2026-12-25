@@ -91,6 +91,7 @@ export default {
             displayImages: [ParkspotImage],
             imageIndexes: [],
             lightGalleryImportFailed: false,
+            lightGalleryLoaded: false,
             invalidImageError: new Error('Invalid image URL in gallery data'),
             lightGalleryError: new Error('lightGallery global unavailable'),
         };
@@ -103,6 +104,13 @@ export default {
         // <script> block for why this can't be a static import.
         try {
             await import('lightgallery.js');
+            this.lightGalleryLoaded = typeof window.lightGallery === 'function';
+            if (!this.lightGalleryLoaded) {
+                reportError(this.lightGalleryError, {
+                    source: 'image_gallery',
+                    failure: 'lightgallery_missing',
+                });
+            }
         } catch (error) {
             this.lightGalleryImportFailed = true;
             reportError(error, {
@@ -149,18 +157,16 @@ export default {
             this.$nextTick(() => {
                 if (typeof window === 'undefined') return;
                 const el = document.getElementById('lightgallery');
-                if (el) {
-                    if (window.lgData && window.lgData[el]) {
-                        window.lgData[el].destroy(true);
-                    }
-                    if (typeof window.lightGallery === 'function') {
-                        window.lightGallery(el, { thumbnail: true });
-                    } else if (!this.lightGalleryImportFailed) {
-                        reportError(this.lightGalleryError, {
-                            source: 'image_gallery',
-                            failure: 'lightgallery_missing',
-                        });
-                    }
+                if (!el) return;
+                if (window.lgData && window.lgData[el]) {
+                    window.lgData[el].destroy(true);
+                }
+                // `images` may change (and trigger `updateImages`) before the
+                // dynamic `lightgallery.js` import in `mounted()` finishes.
+                // Don't report a missing global while the import is still in
+                // flight; `mounted()` reports it once after awaiting it.
+                if (this.lightGalleryLoaded) {
+                    window.lightGallery(el, { thumbnail: true });
                 }
             });
         },

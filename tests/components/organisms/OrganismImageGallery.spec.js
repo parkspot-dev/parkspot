@@ -87,4 +87,35 @@ describe('OrganismImageGallery.vue image handling', () => {
             expect.objectContaining({ failure: 'invalid_image_url' }),
         );
     });
+
+    it('does not initialize or report lightGallery before the import resolves', () => {
+        const init = vi.fn();
+        window.lightGallery = init;
+        window.lgData = {};
+        const el = document.createElement('div');
+        el.id = 'lightgallery';
+        document.body.appendChild(el);
+
+        try {
+            const ctx = {
+                ...galleryContext(['a.jpg']),
+                $nextTick: (cb) => cb(),
+            };
+            ImageGallery.methods.updateImages.call(ctx);
+
+            expect(init).not.toHaveBeenCalled();
+            expect(reportError).not.toHaveBeenCalledWith(
+                expect.any(Error),
+                expect.objectContaining({ failure: 'lightgallery_missing' }),
+            );
+
+            ctx.lightGalleryLoaded = true;
+            ImageGallery.methods.updateImages.call(ctx);
+            expect(init).toHaveBeenCalledWith(el, { thumbnail: true });
+        } finally {
+            delete window.lightGallery;
+            delete window.lgData;
+            el.remove();
+        }
+    });
 });

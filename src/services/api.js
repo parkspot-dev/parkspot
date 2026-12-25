@@ -2,7 +2,11 @@ import axios from 'axios';
 import { auth } from '../firebase';
 import { reportError } from '../telemetry';
 import { getPtid } from '../utils/ptid';
-import { getStoredValue, setStoredValue } from '../utils/storage';
+import {
+    getStoredValue,
+    removeStoredValue,
+    setStoredValue,
+} from '../utils/storage';
 import { logger } from '../utils/logger';
 import { withTimeout } from '../utils/with-timeout';
 import { MAYA_REQUEST_TIMEOUT_MS } from '../constant/constant';
@@ -74,11 +78,43 @@ class BaseApiService {
             timeout: timeout, // `timeout` specifies the number of milliseconds before the request times out.
             withCredentials: withCredentials,
         });
+        // Response interceptors run in registration order, so the retry runs
+        // before the alerting errorInterceptor. Registered first here so Maya's
+        // override of errorInterceptor stays last.
+        this.client.interceptors.response.use(
+            this.responseInterceptor,
+            this.retryInterceptor,
+        );
         this.client.interceptors.response.use(
             this.responseInterceptor,
             this.errorInterceptor,
         );
     }
+    /**
+     * Retry an idempotent GET once when it times out. A single transient slow
+     * response on /search or /site otherwise becomes a user-visible error page.
+     * Only a real axios timeout is retried, never a browser-aborted request or
+     * an HTTP error response.
+     * @param { any } error - .
+     */
+    retryInterceptor = (error) => {
+        const config = error?.config;
+        const isTimeout =
+            error?.code === 'ECONNABORTED' &&
+            /timeout of \d+ms exceeded/i.test(String(error?.message || ''));
+        if (
+            !config ||
+            config.method?.toLowerCase() !== 'get' ||
+            !isTimeout ||
+            config.__retryCount >= 1 ||
+            config.signal?.aborted
+        ) {
+            return Promise.reject(error);
+        }
+        config.__retryCount = (config.__retryCount || 0) + 1;
+        return this.client(config);
+    };
+
     /**
      * interceptor to catch network/server errors.
      * @param { any } error - .
@@ -152,9 +188,9 @@ class BaseApiService {
      * handle get request api call.
      * @param { any } resource - url .
      */
-    async get(resource) {
+    async get(resource, config = {}) {
         try {
-            const response = await this.client.get(resource);
+            const response = await this.client.get(resource, config);
             if (!response) {
                 return {};
             }
@@ -295,7 +331,9 @@ class MayaApiService extends BaseApiService {
             return super.errorInterceptor(error);
         }
         switch (error.response.status) {
-            case 401: // authentication error, logout the user
+            case 401: // authentication error, clear the stale token so the
+                // next request doesn't keep replaying it and failing
+                removeStoredValue('PSAuthKey');
                 alert('Your session has expired. Please login and try again.');
                 break;
 
@@ -326,7 +364,9 @@ class MapBoxApiService extends BaseApiService {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
         };
-        super(mapBoxDomain, baseHeaderMap, 5000, false);
+        // Geocoding on mobile networks can exceed 5s; the request is
+        // cancellable via the signal passed by `map/searchLocation`.
+        super(mapBoxDomain, baseHeaderMap, 8000, false);
     }
 }
 
