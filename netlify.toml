@@ -36,17 +36,30 @@
 #     path     = "/hyderabad/parking-near-*"
 #     function = "seo-inject"
 
-# UAT branch deploys talk to the UAT Maya backend instead of production.
-# `maya` (the Go service) resolves the same way: ENV=uat on the UAT host.
+# UAT branch deploys talk to the UAT Maya backend and UAT Firebase project
+# instead of production. `maya` (the Go service) resolves the same way:
+# ENV=uat on the UAT host.
 #
 # Precedence (Vite 6): a real VITE_-prefixed env var wins over `.env.*`
-# files, so the var below overrides `.env.production` (maya-in) on the UAT
-# build only. Production/master builds set no context var here and take
-# maya-in from `.env.production`. The api.js literal is a last-resort
-# fallback if neither is present. Vite inlines the value at build time, so
-# a deploy can only target one backend by design.
+# files, so the vars below override `.env.production` (prod maya/firebase)
+# on the UAT build only. Production/master builds set no context var here
+# and take prod values from `.env.production`. Vite inlines the value at
+# build time, so a deploy can only target one backend by design.
+#
+# NOTE: edge functions do NOT read netlify.toml context vars (see
+# netlify/edge-functions/README.md). Skipped for the UAT-firebase goal
+# because the active edge function (/spot-details/*) does not use Firebase.
 [context.uat.environment]
   VITE_MAYA_API_DOMAIN = "https://maya-uat.parkspot.in"
+  # Firebase (UAT project)
+  VITE_FIREBASE_API_KEY="AIzaSyCs0HnhFWKY0E0AA3gbrQxXEpQvwo3D164"
+  VITE_FIREBASE_AUTH_DOMAIN="parkspot-uat.firebaseapp.com"
+  VITE_FIREBASE_DATABASE_URL="https://parkspot-uat-default-rtdb.asia-southeast1.firebasedatabase.app"
+  VITE_FIREBASE_PROJECT_ID="parkspot-uat"
+  VITE_FIREBASE_STORAGE_BUCKET="parkspot-uat.firebasestorage.app"
+  VITE_FIREBASE_MESSAGING_SENDER_ID="951801326681"
+  VITE_FIREBASE_APP_ID="1:951801326681:web:5c1248d3100b33e29c9548"
+  VITE_FIREBASE_MEASUREMENT_ID=""
   # New Relic tags UAT browser data "uat" rather than Netlify's generic
   # "branch-deploy" context (see scripts/newrelic/build-info.js). This
   # only reaches the build: edge functions read their own value from the

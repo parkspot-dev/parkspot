@@ -3,25 +3,27 @@ import { getDatabase, ref, get, child } from 'firebase/database';
 import { getAuth } from 'firebase/auth';
 
 const firebaseConfig = {
-    apiKey: 'AIzaSyAvsZyGzx9hbS7IN4BgejdrCECmyRm1zxY',
-    authDomain: 'parkspot-a4313.firebaseapp.com',
-    databaseURL: 'https://parkspot-a4313-default-rtdb.firebaseio.com',
-    projectId: 'parkspot-a4313',
-    storageBucket: 'parkspot-a4313.appspot.com',
-    messagingSenderId: '359490428715',
-    appId: '1:359490428715:web:304aef16c6e99560012f6e',
-    measurementId: 'G-82VNFQXCGR',
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
 // Firebase SDKs reach for `window` / `document` / `IndexedDB` during init.
 // Under SSR (`vite-ssg build` / `@vue/server-renderer`) none of those exist,
 // so we lazy-initialize on first use and short-circuit on the server.
 const isBrowser = typeof window !== 'undefined';
+const hasFirebaseConfig = Boolean(firebaseConfig.apiKey);
+const useFirebase = isBrowser && hasFirebaseConfig;
 
 let firebaseApp = null;
 
 function getFirebaseApp() {
-    if (!isBrowser) {
+    if (!useFirebase) {
         return null;
     }
     if (!firebaseApp) {
@@ -47,7 +49,7 @@ const serverAuthStub = {
     signOut: () => Promise.resolve(),
 };
 
-export const auth = isBrowser ? getAuth(getFirebaseApp()) : serverAuthStub;
+export const auth = useFirebase ? getAuth(getFirebaseApp()) : serverAuthStub;
 
 /**
  * Reads a value at `path` in Firebase RTDB. Returns `null` on the server (we
@@ -58,7 +60,7 @@ export const auth = isBrowser ? getAuth(getFirebaseApp()) : serverAuthStub;
  * @returns {Promise<*>}
  */
 export async function getValueFromFirebase(path) {
-    if (!isBrowser) {
+    if (!useFirebase) {
         return null;
     }
     const app = getFirebaseApp();
