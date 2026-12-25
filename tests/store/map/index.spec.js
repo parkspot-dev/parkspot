@@ -148,4 +148,16 @@ describe('map store actions', () => {
         ).resolves.toBeUndefined();
         expect(commit).not.toHaveBeenCalled();
     });
+
+    it('rethrows real geocode failures', async () => {
+        const commit = vi.fn();
+        const error = new Error('timeout of 8000ms exceeded');
+        error.code = 'ECONNABORTED';
+        mapBoxClient.get.mockRejectedValueOnce(error);
+
+        await expect(
+            mapModule.actions.searchLocation({ commit }, 'Indiranagar'),
+        ).rejects.toBe(error);
+        expect(commit).not.toHaveBeenCalled();
+    });
 });

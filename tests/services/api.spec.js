@@ -89,6 +89,15 @@ describe('BaseApiService', () => {
                 expect.objectContaining({ data: { Sites: [] } }),
             );
             expect(config.__retryCount).toBe(1);
+            expect(logger.warn).toHaveBeenCalledWith(
+                'Retrying GET request after timeout',
+                expect.objectContaining({
+                    source: 'http_retry',
+                    method: 'GET',
+                    endpoint: '/search',
+                    retry_count: 1,
+                }),
+            );
         });
 
         it('does not retry a second timeout, non-GET, HTTP error, or abort', async () => {

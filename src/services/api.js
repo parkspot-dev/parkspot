@@ -112,6 +112,15 @@ class BaseApiService {
             return Promise.reject(error);
         }
         config.__retryCount = (config.__retryCount || 0) + 1;
+        // Keep transient backend/geocoding latency measurable in New Relic
+        // Logs without counting a recovered request as a JavaScriptError
+        // (which would fire the JS-error alert on a single slow response).
+        logger.warn('Retrying GET request after timeout', {
+            source: 'http_retry',
+            method: String(config.method || 'get').toUpperCase(),
+            endpoint: endpointOf(config.url),
+            retry_count: config.__retryCount,
+        });
         return this.client(config);
     };
 

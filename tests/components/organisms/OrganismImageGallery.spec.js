@@ -90,11 +90,12 @@ describe('OrganismImageGallery.vue image handling', () => {
 
     it('does not initialize or report lightGallery before the import resolves', () => {
         const init = vi.fn();
-        window.lightGallery = init;
-        window.lgData = {};
+        const destroy = vi.fn();
         const el = document.createElement('div');
         el.id = 'lightgallery';
         document.body.appendChild(el);
+        window.lightGallery = init;
+        window.lgData = { [el]: { destroy } };
 
         try {
             const ctx = {
@@ -111,6 +112,7 @@ describe('OrganismImageGallery.vue image handling', () => {
 
             ctx.lightGalleryLoaded = true;
             ImageGallery.methods.updateImages.call(ctx);
+            expect(destroy).toHaveBeenCalledWith(true);
             expect(init).toHaveBeenCalledWith(el, { thumbnail: true });
         } finally {
             delete window.lightGallery;
