@@ -142,8 +142,8 @@ const actions = {
         let paymentdetails = '';
         const paymentApp = getPaymentAppLabel(accountDetails.PaymentApp);
 
-        if (accountDetails.BankAccountNumber && accountDetails.IFSCCode) {
-            paymentdetails = `${accountDetails.BankAccountNumber}/${accountDetails.IFSCCode}`;
+        if (accountDetails.AccountNumber && accountDetails.IFSCCode) {
+            paymentdetails = `${accountDetails.AccountNumber}/${accountDetails.IFSCCode}`;
         } else if (accountDetails.UpiID) {
             paymentdetails = `${accountDetails.UpiID}/${paymentApp}`;
         } else if (accountDetails.Mobile) {

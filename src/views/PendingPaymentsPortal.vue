@@ -525,7 +525,7 @@ export default {
             if (upiId) return upiId;
 
             const acc = String(
-                this.selectedPayment?.Account?.BankAccountNumber || '',
+                this.selectedPayment?.Account?.AccountNumber || '',
             ).replace(/\s+/g, '');
 
             const ifsc = String(this.selectedPayment?.Account?.IFSCCode || '')
