@@ -43,8 +43,9 @@
 
 <script>
 import { editProfileFormSchema } from '@/validationSchemas';
+import { UserType } from '@/constant/enums';
 import { Form as VeeForm } from 'vee-validate';
-import { mapActions, mapMutations, mapState } from 'vuex';
+import { mapActions, mapState } from 'vuex';
 import FormInput from '../global/FormInput.vue';
 import RadioInput from '../global/RadioInput.vue';
 import UserKyc from '../user-profile/UserKyc.vue';
@@ -72,38 +73,23 @@ export default {
             userProfile: (state) => state.userProfile,
         }),
     },
-    watch: {
-        userType(type) {
-            this.setUserType(type);
-        },
-    },
     mounted() {
-        if (this.userProfile === 'SO') {
-            this.userType = this.userTypeData[0];
-        } else {
-            this.userType = this.userTypeData[1];
-        }
+        // The radio is display-only: user Type is managed by Maya, and writing
+        // a string ('SO'/'VO') into userProfile.Type both corrupts the cached
+        // role and produces a 400 Bad Request on /auth/update-fields.
+        this.userType =
+            this.userProfile?.Type === UserType.SO
+                ? this.userTypeData[0]
+                : this.userTypeData[1];
         this.getUserType = true;
     },
     methods: {
-        ...mapMutations('user', {
-            updateUserProfile: 'update-user-profile',
-        }),
         ...mapActions('user', {
             updateUserInfo: 'updateUserInfo',
         }),
-        setUserType(userType) {
-            if (userType.search('vehicle') === -1) {
-                this.updateUserProfile({ ...this.userProfile, Type: 'SO' });
-                this.userType = this.userTypeData[0];
-            } else {
-                this.updateUserProfile({ ...this.userProfile, Type: 'VO' });
-                this.userType = this.userTypeData[1];
-            }
-        },
-        saveProfile() {
+        async saveProfile() {
             try {
-                this.updateUserInfo();
+                await this.updateUserInfo();
                 this.$buefy.toast.open({
                     message: 'Profile updated successfully!',
                     type: 'is-success',
