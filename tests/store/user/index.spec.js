@@ -1035,15 +1035,24 @@ describe('User Store - Agent Auth Fix', () => {
             );
         });
 
-        it('updateUserInfo calls post and handles errors', async () => {
-            const state = { userProfile: { FullName: 'New Name' } };
+        it('updateUserInfo posts only editable profile fields and handles errors', async () => {
+            const state = {
+                userProfile: {
+                    UserName: '',
+                    FullName: 'New Name',
+                    Mobile: '9876543210',
+                    Type: 'SO',
+                    KYCStatus: 4,
+                    PasswordHash: 'secret',
+                },
+            };
             mayaClient.post.mockResolvedValue({});
 
             await userModule.actions.updateUserInfo({ commit, state });
-            expect(mayaClient.post).toHaveBeenCalledWith(
-                '/auth/update-fields',
-                state.userProfile,
-            );
+            expect(mayaClient.post).toHaveBeenCalledWith('/auth/update-fields', {
+                FullName: 'New Name',
+                Mobile: '9876543210',
+            });
 
             mayaClient.post.mockRejectedValue({
                 response: { data: { DisplayMsg: 'Display Error' } },
