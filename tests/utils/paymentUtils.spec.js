@@ -22,7 +22,7 @@ describe('paymentUtils', () => {
             expect(
                 getAccountInfo(
                     {
-                        BankAccountNumber: ' 123456 ',
+                        AccountNumber: ' 123456 ',
                         IFSCCode: ' hdfc0001 ',
                         UpiID: 'owner@upi',
                     },
@@ -68,7 +68,7 @@ describe('paymentUtils', () => {
         it('matches the focused account info snapshot', () => {
             expect({
                 bank: getAccountInfo({
-                    BankAccountNumber: '123',
+                    AccountNumber: '123',
                     IFSCCode: 'hdfc0001',
                 }),
                 mobile: getAccountInfo({ Mobile: '855788258' }, 'Gpay'),

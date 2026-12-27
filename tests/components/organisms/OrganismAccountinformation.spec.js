@@ -89,8 +89,8 @@ describe('OrganismAccountInformation.vue', () => {
     const fillBankForm = async () => {
         await setInputValue('fullName', 'Dev Kumar');
         await setMode('bank');
-        await setInputValue('account_number', '123456789');
-        await setInputValue('ifsc_code', 'SBIN0001234');
+        await setInputValue('AccountNumber', '123456789');
+        await setInputValue('IFSCCode', 'SBIN0001234');
     };
 
     const createDeferred = () => {
@@ -179,8 +179,8 @@ describe('OrganismAccountInformation.vue', () => {
         const expectedPayload = {
             UserName: 'Dev',
             FullName: 'Dev Kumar',
-            account_number: '123456789',
-            ifsc_code: 'SBIN0001234',
+            AccountNumber: '123456789',
+            IFSCCode: 'SBIN0001234',
             PaymentApp: 0,
         };
 
@@ -244,25 +244,25 @@ describe('OrganismAccountInformation.vue', () => {
         await remount({
             existingAccount: {
                 FullName: 'Dev Kumar',
-                BankAccountNumber: '123456789',
+                AccountNumber: '123456789',
                 IFSCCode: 'SBIN0001234',
             },
         });
 
         expect(wrapper.vm.form.mode).toBe('bank');
         expect(wrapper.vm.form.fullName).toBe('Dev Kumar');
-        expect(wrapper.vm.form.account_number).toBe('123456789');
-        expect(wrapper.vm.form.ifsc_code).toBe('SBIN0001234');
+        expect(wrapper.vm.form.AccountNumber).toBe('123456789');
+        expect(wrapper.vm.form.IFSCCode).toBe('SBIN0001234');
         expect(
             wrapper.find('input[name="mode"][value="bank"]').element.checked,
         ).toBe(true);
         expect(wrapper.find('input[name="fullName"]').element.value).toBe(
             'Dev Kumar',
         );
-        expect(wrapper.find('input[name="account_number"]').element.value).toBe(
+        expect(wrapper.find('input[name="AccountNumber"]').element.value).toBe(
             '123456789',
         );
-        expect(wrapper.find('input[name="ifsc_code"]').element.value).toBe(
+        expect(wrapper.find('input[name="IFSCCode"]').element.value).toBe(
             'SBIN0001234',
         );
     });

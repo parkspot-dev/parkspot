@@ -384,7 +384,7 @@ describe('PendingPaymentsPortal.vue', () => {
             PaymentId: 1,
             SoName: 'Dev Shrivastav',
             Account: {
-                BankAccountNumber: '123',
+                AccountNumber: '123',
                 IFSCCode: 'hdfc123',
             },
         };
@@ -406,7 +406,7 @@ describe('PendingPaymentsPortal.vue', () => {
         wrapper.vm.selectedPayment = {
             Account: {
                 UpiID: 'owner@upi',
-                BankAccountNumber: '123',
+                AccountNumber: '123',
                 IFSCCode: 'hdfc1234',
             },
         };
@@ -417,7 +417,7 @@ describe('PendingPaymentsPortal.vue', () => {
         wrapper = mountPage();
         wrapper.vm.selectedPayment = {
             Account: {
-                BankAccountNumber: '123 456',
+                AccountNumber: '123 456',
                 IFSCCode: 'hdfc1234',
             },
         };
@@ -592,7 +592,7 @@ describe('PendingPaymentsPortal.vue', () => {
         wrapper = mountPage();
         wrapper.vm.selectedPayment = {
             Account: {
-                BankAccountNumber: '123 456',
+                AccountNumber: '123 456',
                 IFSCCode: 'hdfc0001',
             },
         };

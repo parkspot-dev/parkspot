@@ -91,13 +91,13 @@
                     <!-- Bank -->
                     <template v-if="form.mode === 'bank'">
                         <FormInput
-                            v-model="form.account_number"
-                            name="account_number"
+                            v-model="form.AccountNumber"
+                            name="AccountNumber"
                             label="Account Number"
                         />
                         <FormInput
-                            v-model="form.ifsc_code"
-                            name="ifsc_code"
+                            v-model="form.IFSCCode"
+                            name="IFSCCode"
                             label="IFSC Code"
                         />
                     </template>
@@ -153,8 +153,8 @@ export default {
                 UpiID: '',
                 Mobile: '',
                 PaymentApp: null,
-                account_number: '',
-                ifsc_code: '',
+                AccountNumber: '',
+                IFSCCode: '',
             },
             paymentApps: [
                 { label: 'PhonePe', value: 1 },
@@ -185,10 +185,10 @@ export default {
                 this.form.PaymentApp = acc.PaymentApp ?? null;
             }
 
-            if (acc.BankAccountNumber || acc.IFSCCode) {
+            if (acc.AccountNumber || acc.IFSCCode) {
                 this.form.mode = 'bank';
-                this.form.account_number = acc.BankAccountNumber || '';
-                this.form.ifsc_code = acc.IFSCCode || '';
+                this.form.AccountNumber = acc.AccountNumber || '';
+                this.form.IFSCCode = acc.IFSCCode || '';
             }
         },
 
@@ -216,10 +216,8 @@ export default {
                 }
 
                 if (values.mode === 'bank') {
-                    payload.account_number = (
-                        values.account_number || ''
-                    ).trim();
-                    payload.ifsc_code = (values.ifsc_code || '').trim();
+                    payload.AccountNumber = (values.AccountNumber || '').trim();
+                    payload.IFSCCode = (values.IFSCCode || '').trim();
                     payload.PaymentApp = 0;
                 }
 
