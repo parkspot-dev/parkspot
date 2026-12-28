@@ -24,6 +24,27 @@ import { withTimeout } from '@/utils/with-timeout';
 // otherwise be able to block auth bootstrap indefinitely.
 const ID_TOKEN_TIMEOUT_MS = 5000;
 
+// `/auth/update-fields` strictly binds these fields; sending the whole
+// userProfile (which also carries Type/KYCStatus/etc.) returns 400 Bad Request.
+const EDITABLE_PROFILE_FIELDS = [
+    'FullName',
+    'EmailID',
+    'Mobile',
+    'AlternateMobile',
+    'VehicleNumber',
+    'City',
+    'RegLatitude',
+    'RegLongitude',
+];
+const buildProfileUpdatePayload = (profile) =>
+    EDITABLE_PROFILE_FIELDS.reduce((payload, field) => {
+        const value = profile?.[field];
+        if (value !== undefined && value !== null) {
+            payload[field] = value;
+        }
+        return payload;
+    }, {});
+
 const PS_AUTH_KEY = 'PSAuthKey';
 const USER_PROFILE_STORAGE_KEY = 'UserProfile';
 const PROFILE_CACHE_PREFIX = 'profile:';
@@ -528,7 +549,10 @@ const actions = {
 
     async updateUserInfo({ commit, state }) {
         try {
-            await mayaClient.post('/auth/update-fields', state.userProfile);
+            await mayaClient.post(
+                '/auth/update-fields',
+                buildProfileUpdatePayload(state.userProfile),
+            );
         } catch (err) {
             const data = err?.response?.data;
             const errorMessage =
