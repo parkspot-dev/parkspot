@@ -129,8 +129,8 @@ export const accountInformationSchema = toTypedSchema(
             Mobile: rules.cno.optional(),
 
             // Bank
-            account_number: rules.accountNumber.optional(),
-            ifsc_code: rules.ifsc.optional(),
+            AccountNumber: rules.accountNumber.optional(),
+            IFSCCode: rules.ifsc.optional(),
         })
         .refine(
             (data) => {
@@ -151,7 +151,7 @@ export const accountInformationSchema = toTypedSchema(
                 }
 
                 if (data.mode === 'bank') {
-                    return !!data.account_number && !!data.ifsc_code;
+                    return !!data.AccountNumber && !!data.IFSCCode;
                 }
 
                 return false;
